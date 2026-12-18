@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from bellhaven.care import care_type_for
 from bellhaven.chow import ownership_action
+from bellhaven.decisions import Memory
 from bellhaven.models import (
     NEW_ACCOUNT_REF,
     PARENT_SUFFIX,
@@ -60,6 +61,8 @@ class DryRun:
     records: list[ResultRecord] = field(default_factory=list)
     unresolved: list[Unresolved] = field(default_factory=list)
     notices: list[str] = field(default_factory=list)
+    history: list[str] = field(default_factory=list)  # linked accounts left out of matching
+    already_decided: list[str] = field(default_factory=list)  # matched, but not proposed again
 
 
 # ---------- comparing one website facility with one CRM account ----------
@@ -183,10 +186,21 @@ def _record(tag: Tag, f: ScrapedFacility | None, a: CrmAccount | None, reason: s
 
 class Classifier:
     def __init__(self, accounts: list[CrmAccount], contacts: list[CrmContact],
-                 facilities: list[ScrapedFacility]) -> None:
+                 facilities: list[ScrapedFacility], memory: Memory | None = None) -> None:
         self.facilities = facilities
+        self.memory = memory if memory is not None else Memory([])
+        self.out = DryRun()
         self.parents = {a.account_id: a for a in accounts if is_parent_account(a)}
-        self.locations = [a for a in accounts if a.account_id not in self.parents]
+        # Linked accounts (CHOW or duplicate) are history: left out of matching (s.8).
+        self.locations = []
+        for a in accounts:
+            if a.account_id in self.parents:
+                continue
+            if self.memory.is_history(a):
+                self.out.history.append(f"{a.name} ({a.account_id})")
+            else:
+                self.locations.append(a)
+        self._by_id = {a.account_id: a for a in self.locations}
         bell = [a for a in self.parents.values() if a.name == BELLHAVEN_PARENT_NAME]
         if len(bell) != 1:
             raise MatchError(f"expected one Bellhaven parent account, found {len(bell)}")
@@ -196,9 +210,13 @@ class Classifier:
         self.contact_names: dict[str, set[str]] = {}
         for c in active:
             self.contact_names.setdefault(c.account_id, set()).add(c.name.strip().lower())
-        self.out = DryRun()
         self.claimed: dict[str, str] = {}  # account_id -> facility it strongly matched
         self.outcome: dict[str, str] = {}  # account_id -> the one outcome it got
+        self.lookalike_of: dict[str, str] = {}  # Bellhaven account -> website name it resembles
+        self._parent_of = {a.account_id: a.parent_id for a in self.locations}
+
+    def _is_bellhaven(self, account_id: str) -> bool:
+        return self._parent_of.get(account_id) == self.bell_id
 
     def run(self) -> DryRun:
         strong = {f.slug: [a for a in self.locations if strong_match(f, a)]
@@ -217,6 +235,11 @@ class Classifier:
             else:
                 self._no_strong(f, lookalikes)
         for rec in lookalikes.values():
+            acct = rec.account_id or ""
+            if self._is_bellhaven(acct):
+                # A Bellhaven account that is only a lookalike still goes to review in step 4.
+                self.lookalike_of[acct] = rec.facility_name or ""
+                continue
             self._add(rec, first_wins=True)
         self._bellhaven_not_on_website()
         self._other_acquired_accounts()
@@ -226,6 +249,15 @@ class Classifier:
         """Every account gets one outcome. Advisory outcomes (weak, lookalike, not on website)
         yield to an earlier outcome; anything else colliding is a conflict and stops the run."""
         if rec.account_id is not None:
+            account = self._by_id[rec.account_id]
+            if rec.account_id not in self.outcome and self.memory.is_decided(account):
+                # Already decided by a human: keep its outcome slot, but do not propose again.
+                self.outcome[rec.account_id] = "ALREADY_DECIDED"
+                last = self.memory.latest(rec.account_id)
+                self.out.already_decided.append(
+                    f"{rec.account_name} ({rec.account_id}): {last.event if last else '?'} "
+                    f"{last.tag.value if last else ''}; would now be {rec.tag.value}")
+                return
             earlier = self.outcome.get(rec.account_id)
             if earlier is not None:
                 if first_wins:
@@ -397,6 +429,9 @@ class Classifier:
                 suggested=(_needs_review(a, reason),)), first_wins=True)
         if weak:
             return
+        if self.memory.create_decided(f):
+            self.out.already_decided.append(f"CREATE {f.name}: already decided")
+            return
         ignored = tuple(
             f"similar name '{a.name}' ignored: already matched to website community "
             f"'{self.claimed[a.account_id]}'"
@@ -433,7 +468,10 @@ class Classifier:
                 None, a,
                 also_agreed=tuple(f"same address: '{o.name}' ({o.parent_name or 'no parent'})"
                                   for o in same_addr),
-                also_differed=("not on Bellhaven's website (strong match to no facility)",))
+                also_differed=("not on Bellhaven's website (strong match to no facility)",)
+                + ((f"name resembles website community '{self.lookalike_of[a.account_id]}' "
+                    "in another city or state (a lookalike only)",)
+                   if a.account_id in self.lookalike_of else ()))
             if len(same_addr) == 1:
                 other = same_addr[0]
                 reason = (f"Under Bellhaven but not on the website, and {other.parent_name} "

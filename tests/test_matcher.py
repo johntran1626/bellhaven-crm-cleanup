@@ -98,11 +98,20 @@ def test_every_account_has_at_most_one_outcome() -> None:
     assert len(ids) == len(set(ids))
 
 
-def test_first_outcome_wins_over_not_on_website() -> None:
-    # Coldwater (MI) renamed to look like Batavia (OH, no CRM match): it is first a lookalike,
-    # so step 4 must not also tag it NOT_ON_WEBSITE.
+def test_a_bellhaven_lookalike_still_goes_to_not_on_website() -> None:
+    # Coldwater (MI, Bellhaven) renamed to look like Batavia (OH, no CRM match): it is only a
+    # lookalike, so it goes to REVIEW / NOT_ON_WEBSITE (DECISIONS.md s.4 step 4), once.
     result = classify(accounts=changed(COLDWATER, name="Bellhaven of Batavia"))
-    assert records_for(result, COLDWATER) == ["NAME_ONLY_LOOKALIKE"]
+    assert records_for(result, COLDWATER) == ["NOT_ON_WEBSITE"]
+    rec = next(r for r in result.records if r.account_id == COLDWATER)
+    assert any("Bellhaven of Batavia" in x and "lookalike" in x for x in rec.evidence.differed)
+    batavia = [r for r in result.records if r.facility_name == "Bellhaven of Batavia"
+               and r.account_id is None]
+    assert [r.tag.value for r in batavia] == ["CREATE"]
+
+
+def test_a_non_bellhaven_lookalike_stays_ok() -> None:
+    assert records_for(classify(), "0015D74ZLRY810RGY5") == ["NAME_ONLY_LOOKALIKE"]
 
 
 # ---------- B8: only active contacts count ----------

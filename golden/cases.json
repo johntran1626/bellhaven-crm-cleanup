@@ -750,7 +750,6 @@
       "category": "Already-linked account -> no record",
       "rule": "DECISIONS.md s.8: an account with duplicate_of_account set is left out of matching",
       "note": "No real account has a link yet. This is the real 'Cedar Trail of Monroe' account with the fields MARK_DUPLICATE would set in run 1.",
-      "expected_to_fail": "The 'already decided' rule (DECISIONS.md s.8) is designed but not built; built in Phase P (RISKS.md A2/A5). Remove this field when it passes.",
       "overrides": {
         "0011AB44D05WLA9HTX": {"duplicate_of_account": "001U1750VLVJAGG1S5", "status": "Inactive"}
       },

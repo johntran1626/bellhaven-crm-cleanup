@@ -62,6 +62,10 @@ a human to decide.
 4. **Bellhaven accounts in the CRM that aren't on the website:**
    - another company has an account at the same address → REVIEW / POSSIBLY_SOLD
    - otherwise → REVIEW / NOT_ON_WEBSITE
+   - This includes a Bellhaven account that is **only a lookalike** (a similar name to a website
+     community in another city or state, and no strong match). It goes to REVIEW like any other
+     Bellhaven account not on the website, and its evidence names the community it resembles.
+     Only non-Bellhaven lookalikes are NAME_ONLY_LOOKALIKE (OK).
 5. Accounts unrelated to Bellhaven are never touched.
 
 ## 5. The CHOW rule
@@ -122,6 +126,20 @@ data has changed since that decision.
 **What counts as "changed":** only its **parent**, **address** (street, city, state, zip) or
 **status**. Changes in revenue or AR never reopen an account, so a finished CHOW split stays
 finished (for example, when the old Tiffin account's AR is paid down).
+
+**How it is built (Phase P, step 3; please confirm).** "Left out of matching" applies to the two
+kinds of decided account differently:
+- **Linked accounts** (`chow_current_account` or `duplicate_of_account` set) are history. They are
+  removed before matching, so they can never be proposed, kept or retired again.
+- **Accounts with a recorded human decision** still take part in matching, so they keep their
+  website community claimed, but they get **no new proposal**. If they were removed instead, a
+  website community whose account was approved or rejected would look unmatched and be proposed
+  as a CREATE. Example: the re-parented Kettering account after run 1.
+- A **CREATE** that was approved or rejected is not proposed again unless the website address
+  changes.
+- The memory is the append-only file `data/decisions.jsonl` (approved, rejected, applied, failed).
+  After a write, the "applied" line records the account as it is *after* the write, so our own
+  write (e.g. status → Inactive) does not count as a change.
 
 This is what keeps a second run from undoing or repeating the first. For example, the old Tiffin
 account (after a CHOW_SPLIT) and the retired Monroe copies (after MARK_DUPLICATE) stay out of

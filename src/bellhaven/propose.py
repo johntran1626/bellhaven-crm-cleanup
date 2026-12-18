@@ -11,6 +11,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from bellhaven.decisions import DECISIONS, Memory
 from bellhaven.matcher import Classifier, DryRun, MatchError, money
 from bellhaven.models import Proposal, ResultRecord
 from bellhaven.snapshot import load_accounts, load_contacts, load_facilities
@@ -48,8 +49,10 @@ def summary(result: DryRun) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
-def propose(run: Path) -> dict[str, object]:
-    result = Classifier(load_accounts(run), load_contacts(run), load_facilities(run)).run()
+def propose(run: Path, memory: Memory | None = None) -> dict[str, object]:
+    memory = memory if memory is not None else Memory.load(DECISIONS)
+    result = Classifier(load_accounts(run), load_contacts(run), load_facilities(run),
+                        memory).run()
     out: dict[str, object] = {
         "run": run.name,
         "summary": summary(result),
@@ -62,6 +65,8 @@ def propose(run: Path) -> dict[str, object]:
             for u in result.unresolved
         ],
         "notices": result.notices,
+        "history": result.history,
+        "already_decided": result.already_decided,
     }
     (run / "proposals.json").write_text(json.dumps(out, indent=1))
     return out
@@ -86,6 +91,9 @@ def main() -> int:
         print(f"  {key:<22} {n}")
     for notice in out["notices"]:  # type: ignore[attr-defined]
         print(f"  notice: {notice}")
+    print(f"  linked accounts left out (history): {len(out['history'])}")  # type: ignore[arg-type]
+    print(f"  already decided, not proposed again: "
+          f"{len(out['already_decided'])}")  # type: ignore[arg-type]
     return 0
 
 

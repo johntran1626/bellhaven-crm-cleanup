@@ -56,6 +56,8 @@ def render(result: DryRun) -> str:
     twice = [k for k, n in seen.items() if n > 1]
     lines.append(f"  accounts with 2+ outcomes: {twice or 'none'}")
     lines += [f"  notice: {n}" for n in result.notices]
+    lines += [f"  history (linked, left out): {h}" for h in result.history]
+    lines += [f"  already decided: {d}" for d in result.already_decided]
     return "\n".join(lines)
 
 
