@@ -1,7 +1,7 @@
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: install check typecheck lint test dryrun fetch propose decisions review
+.PHONY: install check typecheck lint test dryrun fetch propose decisions review apply
 
 install:
 	python3.12 -m venv $(VENV)
@@ -37,3 +37,7 @@ decisions:
 # Step 4: local review page (http://127.0.0.1:8000). Writes only to data/decisions.jsonl.
 review:
 	RUN=$(RUN) PORT=$(PORT) $(BIN)/python -m bellhaven.review
+
+# Step 5: apply APPROVED items. Plan only unless CONFIRM=yes; LIMIT=n applies at most n items.
+apply:
+	CONFIRM=$(CONFIRM) LIMIT=$(LIMIT) $(BIN)/python -m bellhaven.apply

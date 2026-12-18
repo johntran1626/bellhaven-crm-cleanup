@@ -11,3 +11,4 @@ study/
 
 # Pipeline run folders (live downloads, proposals)
 data/runs/
+data/.apply.lock

@@ -6,6 +6,7 @@ data/decisions.jsonl has one JSON event per line. Lines are only ever added, nev
             The full proposal is stored, so the write path applies exactly what was approved.
   rejected  a human rejected a proposal.
   applied   the write path made the approved writes (fingerprint = the account AFTER the write).
+  partial   the write path finished the first half of a CHOW split (the new account exists).
   failed    the write path tried and failed (the approval still stands).
 
 "Already decided" (DECISIONS.md s.8). Only parent, address and status count as "changed";
@@ -32,7 +33,7 @@ from bellhaven.models import CrmAccount, Proposal, ScrapedFacility, Tag, Verdict
 ROOT = Path(__file__).resolve().parents[2]
 DECISIONS = ROOT / "data" / "decisions.jsonl"
 
-EventKind = Literal["approved", "rejected", "applied", "failed"]
+EventKind = Literal["approved", "rejected", "applied", "partial", "failed"]
 FINGERPRINT_FIELDS = ("parent_id", "billing_street", "billing_city", "billing_state",
                       "billing_zip", "status")
 
@@ -49,12 +50,14 @@ class Event(BaseModel):
     proposal_id: str
     account_id: str | None  # None for CREATE
     facility_name: str | None
+    account_name: str | None = None
     tag: Tag
     suggestion: int | None = None  # REVIEW: which suggested write; None = the proposal's writes
     fingerprint: dict[str, str]  # account: parent/address/status; CREATE: website address
     proposal: Proposal | None = None  # stored on 'approved'
     detail: str = ""
-    created_account_id: str | None = None  # set on 'applied' when a create made an account
+    created_account_id: str | None = None  # set on 'applied'/'partial' when a create ran
+    seen_updated_at: str | None = None  # the account's updated_at when it was approved
 
 
 def account_fingerprint(a: CrmAccount) -> dict[str, str]:
@@ -86,8 +89,8 @@ class Memory:
         self._by_account: dict[str, Event] = {}
         self._by_facility: dict[str, Event] = {}
         for e in events:  # later lines win
-            if e.event == "failed":
-                continue  # a failed write does not change what was decided
+            if e.event in ("failed", "partial"):
+                continue  # an unfinished write does not change what was decided
             if e.account_id is not None:
                 self._by_account[e.account_id] = e
             elif e.tag is Tag.CREATE and e.facility_name:
@@ -177,13 +180,23 @@ def record_decision(proposal: Proposal, decision: Literal["approved", "rejected"
     fingerprint = account_fingerprint(account) if account else create_fingerprint(proposal)
     return append(Event(
         at=_now(), event=decision, proposal_id=proposal.proposal_id, account_id=r.account_id,
-        facility_name=r.facility_name, tag=r.tag, suggestion=suggestion,
-        fingerprint=fingerprint, proposal=proposal if decision == "approved" else None,
-        detail=detail,
+        facility_name=r.facility_name, account_name=r.account_name, tag=r.tag,
+        suggestion=suggestion, fingerprint=fingerprint,
+        proposal=proposal if decision == "approved" else None, detail=detail,
+        seen_updated_at=account.updated_at if account else None,
     ), path)
 
 
 # ---------- summary ----------
+
+
+def display_name(e: Event) -> str:
+    """A human name for an event: website name, else CRM account name, else the id."""
+    name = e.facility_name or e.account_name
+    if name is None and e.proposal is not None:
+        name = e.proposal.record.account_name
+    which = "" if e.suggestion is None else f" (suggestion {e.suggestion + 1})"
+    return f"{name or e.account_id}{which}"
 
 
 def pending_approvals(memory: Memory) -> list[Event]:
@@ -201,8 +214,7 @@ def main() -> int:
     pending = pending_approvals(memory)
     print(f"  approved, not yet applied: {len(pending)}")
     for e in pending:
-        what = e.facility_name or e.account_id
-        print(f"    {e.tag.value:<16} {what}  (proposal {e.proposal_id})")
+        print(f"    {e.tag.value:<16} {display_name(e)}  (proposal {e.proposal_id})")
     return 0
 
 
