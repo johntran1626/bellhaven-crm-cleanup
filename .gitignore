@@ -8,3 +8,6 @@ __pycache__/
 
 # Personal study notes
 study/
+
+# Pipeline run folders (live downloads, proposals)
+data/runs/
