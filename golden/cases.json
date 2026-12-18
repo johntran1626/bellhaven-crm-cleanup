@@ -1,0 +1,761 @@
+{
+  "_about": {
+    "what": "Golden set, thin slice: one real case per decided rule. Expected answers come from DECISIONS.md, not from the code's output.",
+    "input": "Every case runs on the full 'before' snapshot in data/raw/ (taken 2026-12-18T03:39:13Z). 'overrides' changes fields on real accounts to simulate a later state.",
+    "expected": "One entry per record the case's accounts must produce. Each entry is keyed by account_id; a CREATE has account_id null and is keyed by facility slug.",
+    "no_record": "Account ids that must produce no record at all.",
+    "expected_to_fail": "Optional. The rule this case needs is not built yet; the test is marked expected-to-fail (strict), so it flags when it starts passing.",
+    "evidence.agreed / evidence.differed": "Exact set of clue labels (name, street, city, state, zip, phone) that must agree / differ.",
+    "evidence.must_mention": "Text that must appear somewhere in the evidence.",
+    "reason": "The expected reason in plain English, for humans. reason_must_mention lists the key facts the actual reason must contain.",
+    "writes / suggested_writes": "Expected API calls. 'fields' must all be present with these values (the note is checked separately: it must exist). 'absent' lists fields that must NOT be written."
+  },
+  "bellhaven_parent_id": "0015QAPLGS3FVYEEEM",
+  "cases": [
+    {
+      "id": "01-already-correct",
+      "category": "Already correct -> NO_CHANGE",
+      "rule": "DECISIONS.md s.4 step 3: owner is Bellhaven -> NO_CHANGE",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-goshen",
+          "account_id": "001JQER1RMYKNRLNME",
+          "tag": "NO_CHANGE",
+          "verdict": "OK",
+          "reason": "Bellhaven of Goshen is already under Bellhaven and is on the website, so nothing changes.",
+          "reason_must_mention": ["Bellhaven", "website"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": [],
+            "lifetime_revenue": 121000,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "02-bellhaven-with-revenue-and-ar",
+      "category": "Under Bellhaven with revenue AND AR -> NO_CHANGE, CHOW must not fire",
+      "rule": "DECISIONS.md s.4 step 3: owner is Bellhaven -> NO_CHANGE (CHOW does not apply)",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-defiance",
+          "account_id": "001R4PXTUD9R6FNN8V",
+          "tag": "NO_CHANGE",
+          "verdict": "OK",
+          "reason": "Already under Bellhaven, so the CHOW rule does not apply even though it has revenue and AR.",
+          "reason_must_mention": ["Bellhaven"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": [],
+            "lifetime_revenue": 66000,
+            "outstanding_ar": 9500
+          },
+          "writes": [],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "03-wrong-owner-zero-money",
+      "category": "Wrong owner, $0/$0 -> REPARENT + rename",
+      "rule": "DECISIONS.md s.5 CHOW: not (revenue > 0 and AR > 0) -> REPARENT; s.7 REPARENT also renames",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-zanesville",
+          "account_id": "001H1JMVZWP46D5VUF",
+          "tag": "REPARENT",
+          "verdict": "FIX",
+          "reason": "The website lists it as Bellhaven but the CRM parent is Cedar Trail, and it has no revenue or AR, so it moves directly and takes the website name.",
+          "reason_must_mention": ["Cedar Trail"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": [],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "001H1JMVZWP46D5VUF",
+              "fields": {"parent_id": "0015QAPLGS3FVYEEEM", "name": "Bellhaven of Zanesville"},
+              "absent": ["status", "chow_current_account", "billing_street"]
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "04-revenue-without-ar",
+      "category": "Revenue but $0 AR -> REPARENT (tests the AND)",
+      "rule": "DECISIONS.md s.5 CHOW: revenue > 0 AND AR > 0; revenue alone is not enough",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-crossings-of-lima",
+          "account_id": "001LGFPBJY4N9MB6KL",
+          "tag": "REPARENT",
+          "verdict": "FIX",
+          "reason": "The CRM parent is Harborview; it has revenue but no AR, so the CHOW split does not apply and it moves directly.",
+          "reason_must_mention": ["Harborview"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": [],
+            "lifetime_revenue": 47000,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "001LGFPBJY4N9MB6KL",
+              "fields": {"parent_id": "0015QAPLGS3FVYEEEM"},
+              "absent": ["name", "chow_current_account", "status"]
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "05-chow-split",
+      "category": "Revenue AND AR, wrong owner -> CHOW_SPLIT",
+      "rule": "DECISIONS.md s.5: new account under Bellhaven; old account keeps parent, revenue, AR, stays Active, gets chow_current_account",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-tiffin",
+          "account_id": "001U6RW32TY0WSXZZB",
+          "tag": "CHOW_SPLIT",
+          "verdict": "FIX",
+          "reason": "The CRM parent is Cedar Trail and it has both revenue and AR, so the old account stays and a new Bellhaven account is created.",
+          "reason_must_mention": ["Cedar Trail", "revenue", "AR"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": [],
+            "lifetime_revenue": 84000,
+            "outstanding_ar": 12400
+          },
+          "writes": [
+            {
+              "action": "create",
+              "account_id": null,
+              "fields": {
+                "name": "Bellhaven of Tiffin",
+                "parent_id": "0015QAPLGS3FVYEEEM",
+                "billing_street": "45 St Lawrence Dr",
+                "billing_city": "Tiffin",
+                "billing_state": "OH",
+                "billing_zip": "44883",
+                "phone": "(260) 589-2589",
+                "care_type": "Skilled Nursing",
+                "status": "Active"
+              },
+              "absent": []
+            },
+            {
+              "action": "update",
+              "account_id": "001U6RW32TY0WSXZZB",
+              "fields": {"chow_current_account": "{new_account_id}"},
+              "absent": ["parent_id", "status", "name", "lifetime_revenue", "outstanding_ar"]
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "06-missing-from-crm",
+      "category": "Missing from CRM -> CREATE",
+      "rule": "DECISIONS.md s.3: no street match and no similar name -> CREATE",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-batavia",
+          "account_id": null,
+          "tag": "CREATE",
+          "verdict": "FIX",
+          "reason": "Bellhaven of Batavia is on the website but no CRM account has its street or a similar name.",
+          "reason_must_mention": ["website"],
+          "evidence": {
+            "agreed": [],
+            "differed": [],
+            "must_mention": ["2000 Hospital Dr"],
+            "lifetime_revenue": null,
+            "outstanding_ar": null
+          },
+          "writes": [
+            {
+              "action": "create",
+              "account_id": null,
+              "fields": {
+                "name": "Bellhaven of Batavia",
+                "parent_id": "0015QAPLGS3FVYEEEM",
+                "billing_street": "2000 Hospital Dr",
+                "billing_city": "Batavia",
+                "billing_state": "OH",
+                "billing_zip": "45103",
+                "phone": "(231) 698-3092",
+                "care_type": "Skilled Nursing",
+                "status": "Active"
+              },
+              "absent": []
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "07-lookalike-other-state",
+      "category": "Same name, different state -> NAME_ONLY_LOOKALIKE + CREATE",
+      "rule": "DECISIONS.md s.3: lookalike = similar name, different city or state; a lookalike does not count as a similar name for CREATE",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "amberly-manor",
+          "account_id": "0015D74ZLRY810RGY5",
+          "tag": "NAME_ONLY_LOOKALIKE",
+          "verdict": "OK",
+          "reason": "Same name as the website's Amberly Manor, but it is in Colorado Springs, CO, so it is a different facility.",
+          "reason_must_mention": ["different city or state"],
+          "evidence": {
+            "agreed": ["name"],
+            "differed": ["street", "city", "state", "zip", "phone"],
+            "must_mention": [],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": []
+        },
+        {
+          "facility": "amberly-manor",
+          "account_id": null,
+          "tag": "CREATE",
+          "verdict": "FIX",
+          "reason": "Amberly Manor in Hudson, OH has no CRM account; the Colorado account with the same name is only a lookalike.",
+          "reason_must_mention": ["website"],
+          "evidence": {
+            "agreed": [],
+            "differed": [],
+            "must_mention": ["lookalike", "Colorado Springs"],
+            "lifetime_revenue": null,
+            "outstanding_ar": null
+          },
+          "writes": [
+            {
+              "action": "create",
+              "account_id": null,
+              "fields": {
+                "name": "Amberly Manor",
+                "parent_id": "0015QAPLGS3FVYEEEM",
+                "billing_street": "4390 Darrow Rd",
+                "billing_city": "Hudson",
+                "billing_state": "OH",
+                "billing_zip": "44236",
+                "phone": "(330) 228-4392",
+                "care_type": "Assisted Living",
+                "status": "Active"
+              },
+              "absent": []
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "08-similar-name-already-matched",
+      "category": "Similar name already matched elsewhere -> CREATE (Carlisle vs New Carlisle)",
+      "rule": "DECISIONS.md s.9 reading 3: an account strongly matched to one facility is not a similar name for another",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-carlisle",
+          "account_id": null,
+          "tag": "CREATE",
+          "verdict": "FIX",
+          "reason": "Bellhaven of Carlisle, PA has no CRM account; 'Bellhaven of New Carlisle' belongs to the New Carlisle, OH community.",
+          "reason_must_mention": ["website"],
+          "evidence": {
+            "agreed": [],
+            "differed": [],
+            "must_mention": ["Bellhaven of New Carlisle"],
+            "lifetime_revenue": null,
+            "outstanding_ar": null
+          },
+          "writes": [
+            {
+              "action": "create",
+              "account_id": null,
+              "fields": {
+                "name": "Bellhaven of Carlisle",
+                "parent_id": "0015QAPLGS3FVYEEEM",
+                "billing_street": "640 Walnut Bottom Rd",
+                "billing_city": "Carlisle",
+                "billing_state": "PA",
+                "billing_zip": "17015",
+                "phone": "(260) 386-7765",
+                "care_type": "Skilled Nursing",
+                "status": "Active"
+              },
+              "absent": []
+            }
+          ],
+          "suggested_writes": []
+        },
+        {
+          "facility": "bellhaven-of-new-carlisle",
+          "account_id": "001AQGPZ5G5VRES536",
+          "tag": "NO_CHANGE",
+          "verdict": "OK",
+          "reason": "Bellhaven of New Carlisle is already under Bellhaven and matches its own website community, not Carlisle.",
+          "reason_must_mention": ["Bellhaven"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip", "phone"],
+            "differed": [],
+            "must_mention": [],
+            "lifetime_revenue": 156000,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "09-duplicates-keep-bellhaven",
+      "category": "Duplicates -> keep the Bellhaven one, MARK_DUPLICATE the rest",
+      "rule": "DECISIONS.md s.6: keep the Bellhaven account with contacts; others -> duplicate_of_account + Inactive + note",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-gardens-of-monroe",
+          "account_id": "001U1750VLVJAGG1S5",
+          "tag": "NO_CHANGE",
+          "verdict": "OK",
+          "reason": "The kept account: under Bellhaven and the only Bellhaven account with contacts.",
+          "reason_must_mention": ["Bellhaven"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": ["contacts"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": []
+        },
+        {
+          "facility": "bellhaven-gardens-of-monroe",
+          "account_id": "0011AB44D05WLA9HTX",
+          "tag": "MARK_DUPLICATE",
+          "verdict": "FIX",
+          "reason": "Cedar Trail of Monroe is another account at the same address; it is retired in favour of the Bellhaven account.",
+          "reason_must_mention": ["kept account"],
+          "evidence": {
+            "agreed": ["street", "city", "state", "zip"],
+            "differed": ["name", "phone"],
+            "must_mention": ["001U1750VLVJAGG1S5"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "0011AB44D05WLA9HTX",
+              "fields": {"duplicate_of_account": "001U1750VLVJAGG1S5", "status": "Inactive"},
+              "absent": ["parent_id", "name"]
+            }
+          ],
+          "suggested_writes": []
+        },
+        {
+          "facility": "bellhaven-gardens-of-monroe",
+          "account_id": "00159PL81N38KM4FHM",
+          "tag": "MARK_DUPLICATE",
+          "verdict": "FIX",
+          "reason": "Monroe Gardens Care Center is another account at the same address; it is retired in favour of the Bellhaven account.",
+          "reason_must_mention": ["kept account"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": ["001U1750VLVJAGG1S5"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "00159PL81N38KM4FHM",
+              "fields": {"duplicate_of_account": "001U1750VLVJAGG1S5", "status": "Inactive"},
+              "absent": ["parent_id", "name"]
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "10-duplicate-tie-break-phone",
+      "category": "Duplicate tie-break -> phone match wins",
+      "rule": "DECISIONS.md s.6: several Bellhaven accounts with contacts -> prefer the phone that matches the website",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-owosso",
+          "account_id": "001EGU7BMJ942ZTRE6",
+          "tag": "NO_CHANGE",
+          "verdict": "OK",
+          "reason": "The kept account: both Owosso accounts are under Bellhaven with contacts, and this one's phone matches the website.",
+          "reason_must_mention": ["Bellhaven"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip", "phone"],
+            "differed": [],
+            "must_mention": ["phone (734) 503-1363 matches the website"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": []
+        },
+        {
+          "facility": "bellhaven-of-owosso",
+          "account_id": "001QU150PM4Z15UA71",
+          "tag": "MARK_DUPLICATE",
+          "verdict": "FIX",
+          "reason": "The second Owosso account loses the phone tie-break and is retired.",
+          "reason_must_mention": ["kept account"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": ["001EGU7BMJ942ZTRE6"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "001QU150PM4Z15UA71",
+              "fields": {"duplicate_of_account": "001EGU7BMJ942ZTRE6", "status": "Inactive"},
+              "absent": ["parent_id"]
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "11-duplicates-none-bellhaven",
+      "category": "Duplicates, none under Bellhaven -> keeper by closest name, CLOSE CALL, keeper REPARENT",
+      "rule": "DECISIONS.md s.6: no Bellhaven account and no contacts -> closest name; within 0.05 -> CLOSE CALL; keeper gets the CHOW check",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-kettering",
+          "account_id": "001WR41PYNWXCAE2X4",
+          "tag": "REPARENT",
+          "verdict": "FIX",
+          "reason": "The kept Kettering account (closest name, a close call) is under Harborview with no revenue or AR, so it moves directly and takes the website name.",
+          "reason_must_mention": ["Harborview"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": ["CLOSE CALL", "closest name"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "001WR41PYNWXCAE2X4",
+              "fields": {"parent_id": "0015QAPLGS3FVYEEEM", "name": "Bellhaven of Kettering"},
+              "absent": ["status"]
+            }
+          ],
+          "suggested_writes": []
+        },
+        {
+          "facility": "bellhaven-of-kettering",
+          "account_id": "0016KTS1UAWBRXS09J",
+          "tag": "MARK_DUPLICATE",
+          "verdict": "FIX",
+          "reason": "Another Kettering account at the same address; retired in favour of the kept account.",
+          "reason_must_mention": ["kept account"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": ["001WR41PYNWXCAE2X4"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "0016KTS1UAWBRXS09J",
+              "fields": {"duplicate_of_account": "001WR41PYNWXCAE2X4", "status": "Inactive"},
+              "absent": ["parent_id"]
+            }
+          ],
+          "suggested_writes": []
+        },
+        {
+          "facility": "bellhaven-of-kettering",
+          "account_id": "001B7XZAA3AFALS9GP",
+          "tag": "MARK_DUPLICATE",
+          "verdict": "FIX",
+          "reason": "Another Kettering account at the same address; retired in favour of the kept account.",
+          "reason_must_mention": ["kept account"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": ["001WR41PYNWXCAE2X4"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "001B7XZAA3AFALS9GP",
+              "fields": {"duplicate_of_account": "001WR41PYNWXCAE2X4", "status": "Inactive"},
+              "absent": ["parent_id"]
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "12-weak-match",
+      "category": "Same city, different street -> REVIEW / WEAK_MATCH",
+      "rule": "DECISIONS.md s.3: weak = some clue agrees, not strong, not a lookalike; s.7: REVIEW suggests Needs Review",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-at-union-square",
+          "account_id": "001GNU41AVXZRLLJ9P",
+          "tag": "WEAK_MATCH",
+          "verdict": "REVIEW",
+          "reason": "Similar name in the same city, but a different street, so a human should check it.",
+          "reason_must_mention": ["not a strong match"],
+          "evidence": {
+            "agreed": ["name", "city", "state", "zip"],
+            "differed": ["street", "phone"],
+            "must_mention": [],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": [
+            {
+              "action": "update",
+              "account_id": "001GNU41AVXZRLLJ9P",
+              "fields": {"status": "Needs Review"},
+              "absent": ["parent_id"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "13-possibly-sold",
+      "category": "Looks sold -> REVIEW / POSSIBLY_SOLD with both suggestions",
+      "rule": "DECISIONS.md s.4 step 4 + s.7: suggested chow_current_account -> Millstone, and Needs Review (compatible)",
+      "overrides": {},
+      "no_record": ["0017JP8Z1UQ763BVK3"],
+      "expected": [
+        {
+          "facility": null,
+          "account_id": "001SXSF4ELF0Z2LGDM",
+          "tag": "POSSIBLY_SOLD",
+          "verdict": "REVIEW",
+          "reason": "Under Bellhaven but not on the website, and Millstone has an account at the same address.",
+          "reason_must_mention": ["Millstone", "website"],
+          "evidence": {
+            "agreed": [],
+            "differed": [],
+            "must_mention": ["Millstone Care of Sandusky", "not on Bellhaven's website"],
+            "lifetime_revenue": 130000,
+            "outstanding_ar": 5200
+          },
+          "writes": [],
+          "suggested_writes": [
+            {
+              "action": "update",
+              "account_id": "001SXSF4ELF0Z2LGDM",
+              "fields": {"chow_current_account": "0017JP8Z1UQ763BVK3"},
+              "absent": ["parent_id", "status"]
+            },
+            {
+              "action": "update",
+              "account_id": "001SXSF4ELF0Z2LGDM",
+              "fields": {"status": "Needs Review"},
+              "absent": ["parent_id"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "14-not-on-website",
+      "category": "Not on website -> REVIEW / NOT_ON_WEBSITE",
+      "rule": "DECISIONS.md s.4 step 4: Bellhaven account not on website, no other company at its address",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": null,
+          "account_id": "0016PVXH4B25HWR7QE",
+          "tag": "NOT_ON_WEBSITE",
+          "verdict": "REVIEW",
+          "reason": "Bellhaven of Coldwater is under Bellhaven in the CRM but not on the website, and no other company is at its address.",
+          "reason_must_mention": ["not on the website"],
+          "evidence": {
+            "agreed": [],
+            "differed": [],
+            "must_mention": ["not on Bellhaven's website"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": [
+            {
+              "action": "update",
+              "account_id": "0016PVXH4B25HWR7QE",
+              "fields": {"status": "Needs Review"},
+              "absent": ["parent_id"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "15-zip-typo",
+      "category": "Zip typo -> still a strong match",
+      "rule": "DECISIONS.md s.9 reading 1: street + state + (city or zip)",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-portsmouth",
+          "account_id": "001CF3LDWVRGL09P4F",
+          "tag": "NO_CHANGE",
+          "verdict": "OK",
+          "reason": "Same street and city as the website (only the zip has a typo), already under Bellhaven.",
+          "reason_must_mention": ["Bellhaven"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "phone"],
+            "differed": ["zip"],
+            "must_mention": [],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "16-po-box",
+      "category": "PO Box -> strong via name + city + phone",
+      "rule": "DECISIONS.md s.3: PO Box = unknown street; strong if name + city + phone match and street does not contradict",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-ashtabula",
+          "account_id": "001NXP9X46CWEPSLSV",
+          "tag": "NO_CHANGE",
+          "verdict": "OK",
+          "reason": "The CRM street is a PO Box, but name, city and phone match, so it is a strong match already under Bellhaven.",
+          "reason_must_mention": ["Bellhaven"],
+          "evidence": {
+            "agreed": ["name", "city", "state", "zip", "phone"],
+            "differed": ["street"],
+            "must_mention": ["PO Box", "not a contradiction"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "17-street-spelling",
+      "category": "Address spelled differently ('Pk' vs 'Pike') -> still matches",
+      "rule": "DECISIONS.md s.3: addresses are cleaned before comparing (Pike/Pk -> pike)",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-kettering",
+          "account_id": "001B7XZAA3AFALS9GP",
+          "tag": "MARK_DUPLICATE",
+          "verdict": "FIX",
+          "reason": "'3313 Wilmington Pk' is the same street as '3313 Wilmington Pike', so this account is part of the Kettering duplicate group.",
+          "reason_must_mention": ["kept account"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip"],
+            "differed": ["phone"],
+            "must_mention": ["Wilmington Pk"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "001B7XZAA3AFALS9GP",
+              "fields": {"duplicate_of_account": "001WR41PYNWXCAE2X4", "status": "Inactive"},
+              "absent": []
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "18-unrelated-account",
+      "category": "Unrelated account -> no record",
+      "rule": "DECISIONS.md s.4 step 5: accounts unrelated to Bellhaven are never touched",
+      "overrides": {},
+      "no_record": ["001DPANQQTRR1LXFY4"],
+      "expected": []
+    },
+    {
+      "id": "19-already-linked",
+      "category": "Already-linked account -> no record",
+      "rule": "DECISIONS.md s.8: an account with duplicate_of_account set is left out of matching",
+      "note": "No real account has a link yet. This is the real 'Cedar Trail of Monroe' account with the fields MARK_DUPLICATE would set in run 1.",
+      "expected_to_fail": "The 'already decided' rule (DECISIONS.md s.8) is designed but not built; built in Phase P (RISKS.md A2/A5). Remove this field when it passes.",
+      "overrides": {
+        "0011AB44D05WLA9HTX": {"duplicate_of_account": "001U1750VLVJAGG1S5", "status": "Inactive"}
+      },
+      "no_record": ["0011AB44D05WLA9HTX"],
+      "expected": []
+    }
+  ]
+}
