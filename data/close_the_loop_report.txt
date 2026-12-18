@@ -1,0 +1,174 @@
+CLOSE THE LOOP: FINAL REPORT
+before: CRM fetched in run 2026-12-18T055707Z
+after:  CRM fetched in run 2026-12-18T100053Z
+decisions: 45 events in decisions.jsonl
+
+1. BEFORE -> AFTER
+   accounts                      121 -> 127  (+6)
+   under Bellhaven                29 -> 39   (+10)
+   under Bellhaven and Active     29 -> 35   (+6)
+   status Inactive                 9 -> 16   (+7)
+   status Needs Review             0 -> 3    (+3)
+   duplicate_of_account set        0 -> 7    (+7)
+   chow_current_account set        0 -> 3    (+3)
+
+2. EVERY CHANGE IN THE CRM (before vs after download), checked against approvals
+   CREATED Amberly Manor (00176547B3007CBD9A)  [CREATE Amberly Manor]
+      name: Amberly Manor
+      parent_id: Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      billing_street: 4390 Darrow Rd
+      billing_city: Hudson
+      billing_state: OH
+      billing_zip: 44236
+      care_type: Assisted Living
+      status: Active
+      phone: (330) 228-4392
+      note: + "[2026-12-18] Created: Bellhaven website lists 'Amberly Manor' (4390 Darrow Rd, Hudson, OH) and no CRM account existed."
+      created_by_candidate: True
+   UPDATED Bellhaven Care Center of Alliance (00116ETS45BL7DTQP7)  [NOT_ON_WEBSITE Bellhaven Care Center of Alliance (suggestion 1)]
+      status: Active -> Needs Review
+      note: + '[2026-12-18] Needs Review: Under Bellhaven in the CRM but not on the website, and no other company has an account at its address.'
+   UPDATED Bellhaven Crossings of Lima (001LGFPBJY4N9MB6KL)  [REPARENT Bellhaven Crossings of Lima]
+      parent_id: Harborview Care Group (Parent Account) (001FJZYHR7MLFMNPLL) -> Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      note: + "[2026-12-18] Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven Crossings of Lima' (3115 N Cole St, Lima, OH). Previous parent: Harborview Care Group (Parent Account); previous name: 'Bellhaven Crossings of Lima'. CHOW check: revenue $47,000, AR $0, so no split."
+   UPDATED Bellhaven Meadows of Findlay (001UKEFGADQ8YCZ4YM)  [REPARENT Bellhaven Meadows of Findlay]
+      parent_id: (empty) -> Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      note: + "[2026-12-18] Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven Meadows of Findlay' (1800 N Blanchard St, Findlay, OH). Previous parent: no parent; previous name: 'Bellhaven Meadows of Findlay'. CHOW check: revenue $22,000, AR $0, so no split."
+   CREATED Bellhaven at Union Square (001E63D48B61C598C7)  [CREATE Bellhaven at Union Square]
+      name: Bellhaven at Union Square
+      parent_id: Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      billing_street: 118 Union Square Dr
+      billing_city: New Albany
+      billing_state: OH
+      billing_zip: 43054
+      care_type: Assisted Living
+      status: Active
+      phone: (330) 519-9639
+      note: + "[2026-12-18] Created: Bellhaven website lists 'Bellhaven at Union Square' (118 Union Square Dr, New Albany, OH) and no CRM account existed."
+      created_by_candidate: True
+   CREATED Bellhaven of Batavia (00176CEF8E029C704E)  [CREATE Bellhaven of Batavia]
+      name: Bellhaven of Batavia
+      parent_id: Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      billing_street: 2000 Hospital Dr
+      billing_city: Batavia
+      billing_state: OH
+      billing_zip: 45103
+      care_type: Skilled Nursing
+      status: Active
+      phone: (231) 698-3092
+      note: + "[2026-12-18] Created: Bellhaven website lists 'Bellhaven of Batavia' (2000 Hospital Dr, Batavia, OH) and no CRM account existed."
+      created_by_candidate: True
+   CREATED Bellhaven of Carlisle (001D7000DFC722C9BE)  [CREATE Bellhaven of Carlisle]
+      name: Bellhaven of Carlisle
+      parent_id: Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      billing_street: 640 Walnut Bottom Rd
+      billing_city: Carlisle
+      billing_state: PA
+      billing_zip: 17015
+      care_type: Skilled Nursing
+      status: Active
+      phone: (260) 386-7765
+      note: + "[2026-12-18] Created: Bellhaven website lists 'Bellhaven of Carlisle' (640 Walnut Bottom Rd, Carlisle, PA) and no CRM account existed."
+      created_by_candidate: True
+   UPDATED Bellhaven of Coldwater (0016PVXH4B25HWR7QE)  [NOT_ON_WEBSITE Bellhaven of Coldwater (suggestion 1)]
+      status: Active -> Needs Review
+      note: + '[2026-12-18] Needs Review: Under Bellhaven in the CRM but not on the website, and no other company has an account at its address.'
+   UPDATED Bellhaven of Kettering (001WR41PYNWXCAE2X4)  [REPARENT Bellhaven of Kettering]
+      name: Kettering Care Centre -> Bellhaven of Kettering
+      parent_id: Harborview Care Group (Parent Account) (001FJZYHR7MLFMNPLL) -> Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      note: + "[2026-12-18] Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven of Kettering' (3313 Wilmington Pike, Kettering, OH). Previous parent: Harborview Care Group (Parent Account); previous name: 'Kettering Care Centre'. CHOW check: revenue $0, AR $0, so no split."
+   CREATED Bellhaven of Marietta (0014F19986C27251F0)  [CHOW_SPLIT Bellhaven of Marietta]
+      name: Bellhaven of Marietta
+      parent_id: Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      billing_street: 805 Colegate Dr
+      billing_city: Marietta
+      billing_state: OH
+      billing_zip: 45750
+      care_type: Skilled Nursing
+      status: Active
+      phone: (614) 337-1967
+      note: + "[2026-12-18] Created after change of ownership to Bellhaven Senior Living (website: 'Bellhaven of Marietta'). Prior account 001A34WFSUYHCRBLFT ('Bellhaven of Marietta', Cedar Trail Communities (Parent Account)) keeps its history: revenue $51,250, AR $3,800."
+      created_by_candidate: True
+   UPDATED Bellhaven of Marietta (001A34WFSUYHCRBLFT)  [CHOW_SPLIT Bellhaven of Marietta]
+      chow_current_account: (empty) -> Bellhaven of Marietta (0014F19986C27251F0)
+      note: + "[2026-12-18] Change of ownership: facility now owned by Bellhaven Senior Living (website: 'Bellhaven of Marietta'). Not re-parented because it has revenue $51,250, AR $3,800; current account is 0014F19986C27251F0."
+   UPDATED Bellhaven of Owosso (001QU150PM4Z15UA71)  [MARK_DUPLICATE Bellhaven of Owosso]
+      status: Active -> Inactive
+      duplicate_of_account: (empty) -> Bellhaven of Owosso (001EGU7BMJ942ZTRE6)
+      note: + "[2026-12-18] Duplicate of 001EGU7BMJ942ZTRE6 ('Bellhaven of Owosso'): same facility as website community 'Bellhaven of Owosso' (1120 W Main St, Owosso)."
+   UPDATED Bellhaven of Sandusky (001SXSF4ELF0Z2LGDM)  [POSSIBLY_SOLD Bellhaven of Sandusky (suggestion 1); POSSIBLY_SOLD Bellhaven of Sandusky (suggestion 2)]
+      status: Active -> Needs Review
+      chow_current_account: (empty) -> Millstone Care of Sandusky (0017JP8Z1UQ763BVK3)
+      note: + "[2026-12-18] Possibly sold: not on Bellhaven's website, and 'Millstone Care of Sandusky' (Millstone Health Partners (Parent Account)) is at the same address. revenue $130,000, AR $5,200.\n[2026-12-18] Needs Review: Under Bellhaven but not on the website, and Millstone Health Partners (Parent Account) has an account at the same address."
+   CREATED Bellhaven of Tiffin (001EBA30661D44D0F5)  [CHOW_SPLIT Bellhaven of Tiffin]
+      name: Bellhaven of Tiffin
+      parent_id: Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      billing_street: 45 St Lawrence Dr
+      billing_city: Tiffin
+      billing_state: OH
+      billing_zip: 44883
+      care_type: Skilled Nursing
+      status: Active
+      phone: (260) 589-2589
+      note: + "[2026-12-18] Created after change of ownership to Bellhaven Senior Living (website: 'Bellhaven of Tiffin'). Prior account 001U6RW32TY0WSXZZB ('Bellhaven of Tiffin', Cedar Trail Communities (Parent Account)) keeps its history: revenue $84,000, AR $12,400."
+      created_by_candidate: True
+   UPDATED Bellhaven of Tiffin (001U6RW32TY0WSXZZB)  [CHOW_SPLIT Bellhaven of Tiffin]
+      chow_current_account: (empty) -> Bellhaven of Tiffin (001EBA30661D44D0F5)
+      note: + "[2026-12-18] Change of ownership: facility now owned by Bellhaven Senior Living (website: 'Bellhaven of Tiffin'). Not re-parented because it has revenue $84,000, AR $12,400; current account is 001EBA30661D44D0F5."
+   UPDATED Bellhaven of Zanesville (001H1JMVZWP46D5VUF)  [REPARENT Bellhaven of Zanesville]
+      name: Cedar Trail of Zanesville -> Bellhaven of Zanesville
+      parent_id: Cedar Trail Communities (Parent Account) (001FWSQ30SFW6S7604) -> Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
+      note: + "[2026-12-18] Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven of Zanesville' (2680 Maple Ave, Zanesville, OH). Previous parent: Cedar Trail Communities (Parent Account); previous name: 'Cedar Trail of Zanesville'. CHOW check: revenue $0, AR $0, so no split."
+   UPDATED Cedar Trail of Monroe (0011AB44D05WLA9HTX)  [MARK_DUPLICATE Bellhaven Gardens of Monroe]
+      status: Active -> Inactive
+      duplicate_of_account: (empty) -> Bellhaven Gardens of Monroe (001U1750VLVJAGG1S5)
+      note: + "[2026-12-18] Duplicate of 001U1750VLVJAGG1S5 ('Bellhaven Gardens of Monroe'): same facility as website community 'Bellhaven Gardens of Monroe' (750 Stewart Rd, Monroe)."
+   UPDATED Harborview Nursing & Rehab of Port Clinton (001JD2MWRA74LTSN24)  [MARK_DUPLICATE Bellhaven of Port Clinton]
+      status: Active -> Inactive
+      duplicate_of_account: (empty) -> Bellhaven of Port Clinton (001UELXDAKFRKB8932)
+      note: + "[2026-12-18] Duplicate of 001UELXDAKFRKB8932 ('Bellhaven of Port Clinton'): same facility as website community 'Bellhaven of Port Clinton' (1420 Harbor Point Dr, Port Clinton)."
+   UPDATED Harborview Shores of Erie (001BLYF02K97SZLZHH)  [MARK_DUPLICATE Bellhaven Shores of Erie]
+      status: Active -> Inactive
+      duplicate_of_account: (empty) -> Bellhaven Shores of Erie (001CVBBCSDM7YHN220)
+      note: + "[2026-12-18] Duplicate of 001CVBBCSDM7YHN220 ('Bellhaven Shores of Erie'): same facility as website community 'Bellhaven Shores of Erie' (4930 W Lake Rd, Erie)."
+   UPDATED Kettering Nursing & Rehabilitation (0016KTS1UAWBRXS09J)  [MARK_DUPLICATE Bellhaven of Kettering]
+      status: Active -> Inactive
+      duplicate_of_account: (empty) -> Bellhaven of Kettering (001WR41PYNWXCAE2X4)
+      note: + "[2026-12-18] Duplicate of 001WR41PYNWXCAE2X4 ('Kettering Care Centre'): same facility as website community 'Bellhaven of Kettering' (3313 Wilmington Pike, Kettering)."
+   UPDATED Kettering Senior Campus (001B7XZAA3AFALS9GP)  [MARK_DUPLICATE Bellhaven of Kettering]
+      status: Active -> Inactive
+      duplicate_of_account: (empty) -> Bellhaven of Kettering (001WR41PYNWXCAE2X4)
+      note: + "[2026-12-18] Duplicate of 001WR41PYNWXCAE2X4 ('Kettering Care Centre'): same facility as website community 'Bellhaven of Kettering' (3313 Wilmington Pike, Kettering)."
+   UPDATED Monroe Gardens Care Center (00159PL81N38KM4FHM)  [MARK_DUPLICATE Bellhaven Gardens of Monroe]
+      status: Active -> Inactive
+      duplicate_of_account: (empty) -> Bellhaven Gardens of Monroe (001U1750VLVJAGG1S5)
+      note: + "[2026-12-18] Duplicate of 001U1750VLVJAGG1S5 ('Bellhaven Gardens of Monroe'): same facility as website community 'Bellhaven Gardens of Monroe' (750 Stewart Rd, Monroe)."
+   22 account(s) changed or created
+
+3. REJECTED AND REVIEW ITEMS
+   rejected: 1 (never written)
+     WEAK_MATCH       Bellhaven at Union Square: Different street, can't confirm facility
+   REVIEW items: 4
+     WEAK_MATCH Bellhaven at Union Square (001GNU41AVXZRLLJ9P)
+       why it needed a person: Some clues agree with website community 'Bellhaven at Union Square' but it is not a strong match, so a human should check it.
+       decision: rejected: Different street, can't confirm facility
+     NOT_ON_WEBSITE Bellhaven Care Center of Alliance (00116ETS45BL7DTQP7)
+       why it needed a person: Under Bellhaven in the CRM but not on the website, and no other company has an account at its address.
+       decision: approved suggestion 1 (status = Needs Review)
+     NOT_ON_WEBSITE Bellhaven of Coldwater (0016PVXH4B25HWR7QE)
+       why it needed a person: Under Bellhaven in the CRM but not on the website, and no other company has an account at its address.
+       decision: approved suggestion 1 (status = Needs Review)
+     POSSIBLY_SOLD Bellhaven of Sandusky (001SXSF4ELF0Z2LGDM)
+       why it needed a person: Under Bellhaven but not on the website, and Millstone Health Partners (Parent Account) has an account at the same address.
+       decision: approved suggestion 1 (chow_current_account = Millstone Care of Sandusky (0017JP8Z1UQ763BVK3))
+       decision: approved suggestion 2 (status = Needs Review)
+
+4. RE-RUN ON THE AFTER DATA (with every decision so far)
+   new proposals needing a decision: 0
+   unresolved: 0
+   approved but not yet applied: 0
+   already decided, not proposed again: 6
+   linked accounts left out (history): 10
+   outcomes: NO_CHANGE 31, UNRESOLVED 0
+
+RESULT: PASS
