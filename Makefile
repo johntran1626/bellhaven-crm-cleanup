@@ -1,7 +1,7 @@
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: install check typecheck lint test dryrun fetch propose decisions review apply
+.PHONY: install check typecheck lint test eval dryrun fetch propose decisions review apply
 
 install:
 	python3.12 -m venv $(VENV)
@@ -17,6 +17,10 @@ lint:
 
 test:
 	$(BIN)/pytest -q
+
+# Phase E: plain-English scorecard (fake CRM and snapshot only).
+eval:
+	$(BIN)/python tests/scorecard.py
 
 # Classify every Bellhaven-related account from data/raw/. Writes nothing.
 dryrun:
