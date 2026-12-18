@@ -2,7 +2,7 @@
 name = "bellhaven"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["pydantic>=2"]
 
 [project.optional-dependencies]
 dev = ["pytest", "mypy", "ruff"]

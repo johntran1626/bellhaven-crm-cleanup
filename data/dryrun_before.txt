@@ -1,0 +1,744 @@
+Amberly Manor
+  CREATE / FIX
+  On the website but no CRM account has this street or a similar name.
+  Evidence:
+    - no CRM account at 4390 Darrow Rd, Hudson, OH 44236 and no similar name
+    - similar name 'Amberly Manor' ignored: a lookalike in Colorado Springs, CO
+  Writes (after approval):
+      create new account:
+        name = Amberly Manor
+        parent_id = 0015QAPLGS3FVYEEEM
+        billing_street = 4390 Darrow Rd
+        billing_city = Hudson
+        billing_state = OH
+        billing_zip = 44236
+        phone = (330) 228-4392
+        care_type = Assisted Living
+        status = Active
+        note = Created: Bellhaven website lists 'Amberly Manor' (4390 Darrow Rd, Hudson, OH) and no CRM account existed.
+
+Bellhaven at Sycamore Ridge  [CRM: Bellhaven of Sycamore Ridge / 00191H7JR16471SZ34]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven at Sycamore Ridge' ~ 'Bellhaven of Sycamore Ridge'
+    + street: '7420 Sycamore Ridge Dr' ~ '7420 Sycamore Ridge Dr'
+    + city: 'Miamisburg' ~ 'Miamisburg'
+    + state: 'OH' ~ 'OH'
+    + zip: '45342' ~ '45342'
+    - phone: website '(260) 365-6510' vs CRM '(419) 982-7764'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven at Union Square  [CRM: Union Square Senior Living / 001GNU41AVXZRLLJ9P]
+  WEAK_MATCH / REVIEW
+  Some clues agree with website community 'Bellhaven at Union Square' but it is not a strong match, so a human should check it.
+  Evidence:
+    + name: 'Bellhaven at Union Square' ~ 'Union Square Senior Living'
+    + city: 'New Albany' ~ 'New Albany'
+    + state: 'OH' ~ 'OH'
+    + zip: '43054' ~ '43054'
+    - street: website '118 Union Square Dr' vs CRM '240 Market St'
+    - phone: website '(330) 519-9639' vs CRM '(260) 782-4620'
+    $ revenue $0, AR $0
+  Suggested (only if you approve):
+      update 001GNU41AVXZRLLJ9P:
+        status = Needs Review
+        note = Needs Review: Some clues agree with website community 'Bellhaven at Union Square' but it is not a strong match, so a human should check it.
+
+Bellhaven Court of Altoona  [CRM: Bellhaven Court of Altoona / 0011D2P3CWSHMF81C8]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven Court of Altoona' ~ 'Bellhaven Court of Altoona'
+    + street: '1125 Logan Blvd' ~ '1125 Logan Boulevard'
+    + city: 'Altoona' ~ 'Altoona'
+    + state: 'PA' ~ 'PA'
+    + zip: '16602' ~ '16602'
+    + phone: '(517) 573-9493' ~ '(517) 573-9493'
+    $ revenue $61,000, AR $0
+  Writes: none
+
+Bellhaven Crossings of Lima  [CRM: Bellhaven Crossings of Lima / 001LGFPBJY4N9MB6KL]
+  REPARENT / FIX
+  Website lists it as Bellhaven but the CRM parent is Harborview Care Group (Parent Account), and it does not have both revenue and AR, so the account moves directly.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven Crossings of Lima' ~ 'Bellhaven Crossings of Lima'
+    + street: '3115 N Cole St' ~ '3115 N Cole St'
+    + city: 'Lima' ~ 'Lima'
+    + state: 'OH' ~ 'OH'
+    + zip: '45801' ~ '45801'
+    - phone: website '(231) 539-3617' vs CRM '(734) 872-9575'
+    $ revenue $47,000, AR $0
+  Writes (after approval):
+      update 001LGFPBJY4N9MB6KL:
+        parent_id = 0015QAPLGS3FVYEEEM
+        note = Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven Crossings of Lima' (3115 N Cole St, Lima, OH). Previous parent: Harborview Care Group (Parent Account); previous name: 'Bellhaven Crossings of Lima'. CHOW check: revenue $47,000, AR $0, so no split.
+
+Bellhaven Gardens of Monroe  [CRM: Bellhaven Gardens of Monroe / 001U1750VLVJAGG1S5]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: kept of 3 duplicates: the only Bellhaven account with contacts
+    + name: 'Bellhaven Gardens of Monroe' ~ 'Bellhaven Gardens of Monroe'
+    + street: '750 Stewart Rd' ~ '750 Stewart Rd'
+    + city: 'Monroe' ~ 'Monroe'
+    + state: 'MI' ~ 'MI'
+    + zip: '48162' ~ '48162'
+    - phone: website '(814) 412-2218' vs CRM '(814) 291-2902'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven Gardens of Monroe  [CRM: Cedar Trail of Monroe / 0011AB44D05WLA9HTX]
+  MARK_DUPLICATE / FIX
+  Another account for the same facility; it is retired in favour of the kept account.
+  Evidence:
+    + kept account: 001U1750VLVJAGG1S5 (the only Bellhaven account with contacts)
+    + street: '750 Stewart Rd' ~ '750 Stewart Road'
+    + city: 'Monroe' ~ 'Monroe'
+    + state: 'MI' ~ 'MI'
+    + zip: '48162' ~ '48162'
+    - name: website 'Bellhaven Gardens of Monroe' vs CRM 'Cedar Trail of Monroe'
+    - phone: website '(814) 412-2218' vs CRM '(216) 748-7799'
+    $ revenue $0, AR $0
+  Writes (after approval):
+      update 0011AB44D05WLA9HTX:
+        duplicate_of_account = 001U1750VLVJAGG1S5
+        status = Inactive
+        note = Duplicate of 001U1750VLVJAGG1S5 ('Bellhaven Gardens of Monroe'): same facility as website community 'Bellhaven Gardens of Monroe' (750 Stewart Rd, Monroe).
+
+Bellhaven Gardens of Monroe  [CRM: Monroe Gardens Care Center / 00159PL81N38KM4FHM]
+  MARK_DUPLICATE / FIX
+  Another account for the same facility; it is retired in favour of the kept account.
+  Evidence:
+    + kept account: 001U1750VLVJAGG1S5 (the only Bellhaven account with contacts)
+    + name: 'Bellhaven Gardens of Monroe' ~ 'Monroe Gardens Care Center'
+    + street: '750 Stewart Rd' ~ '750 Stewart Rd'
+    + city: 'Monroe' ~ 'Monroe'
+    + state: 'MI' ~ 'MI'
+    + zip: '48162' ~ '48162'
+    - phone: website '(814) 412-2218' vs CRM '(330) 501-4496'
+    $ revenue $0, AR $0
+  Writes (after approval):
+      update 00159PL81N38KM4FHM:
+        duplicate_of_account = 001U1750VLVJAGG1S5
+        status = Inactive
+        note = Duplicate of 001U1750VLVJAGG1S5 ('Bellhaven Gardens of Monroe'): same facility as website community 'Bellhaven Gardens of Monroe' (750 Stewart Rd, Monroe).
+
+Bellhaven Healthcare Centre of Ashland  [CRM: Bellhaven Health Care Center of Ashland / 001RJ0D7Z5MAZN5HX5]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven Healthcare Centre of Ashland' ~ 'Bellhaven Health Care Center of Ashland'
+    + street: '1631 Claremont Ave' ~ '1631 Claremont Ave'
+    + city: 'Ashland' ~ 'Ashland'
+    + state: 'OH' ~ 'OH'
+    + zip: '44805' ~ '44805'
+    - phone: website '(517) 314-5115' vs CRM '(734) 319-7813'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven Meadows of Findlay  [CRM: Bellhaven Meadows of Findlay / 001UKEFGADQ8YCZ4YM]
+  REPARENT / FIX
+  Website lists it as Bellhaven but the CRM has no parent, and it does not have both revenue and AR, so the account moves directly.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven Meadows of Findlay' ~ 'Bellhaven Meadows of Findlay'
+    + street: '1800 N Blanchard St' ~ '1800 N Blanchard St'
+    + city: 'Findlay' ~ 'Findlay'
+    + state: 'OH' ~ 'OH'
+    + zip: '45840' ~ '45840'
+    - phone: website '(231) 533-2969' vs CRM '(330) 975-2492'
+    - website: listed only on the homepage, not in the directory
+    $ revenue $22,000, AR $0
+  Writes (after approval):
+      update 001UKEFGADQ8YCZ4YM:
+        parent_id = 0015QAPLGS3FVYEEEM
+        note = Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven Meadows of Findlay' (1800 N Blanchard St, Findlay, OH). Previous parent: no parent; previous name: 'Bellhaven Meadows of Findlay'. CHOW check: revenue $22,000, AR $0, so no split.
+
+Bellhaven of Ashtabula  [CRM: Bellhaven of Ashtabula / 001NXP9X46CWEPSLSV]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Ashtabula' ~ 'Bellhaven of Ashtabula'
+    + city: 'Ashtabula' ~ 'Ashtabula'
+    + state: 'OH' ~ 'OH'
+    + zip: '44004' ~ '44004'
+    + phone: '(260) 440-4975' ~ '(260) 440-4975'
+    - street: CRM has 'PO Box 517' (unknown street, not a contradiction); website '3156 W Prospect Rd'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven of Batavia
+  CREATE / FIX
+  On the website but no CRM account has this street or a similar name.
+  Evidence:
+    - no CRM account at 2000 Hospital Dr, Batavia, OH 45103 and no similar name
+  Writes (after approval):
+      create new account:
+        name = Bellhaven of Batavia
+        parent_id = 0015QAPLGS3FVYEEEM
+        billing_street = 2000 Hospital Dr
+        billing_city = Batavia
+        billing_state = OH
+        billing_zip = 45103
+        phone = (231) 698-3092
+        care_type = Skilled Nursing
+        status = Active
+        note = Created: Bellhaven website lists 'Bellhaven of Batavia' (2000 Hospital Dr, Batavia, OH) and no CRM account existed.
+
+Bellhaven of Carlisle
+  CREATE / FIX
+  On the website but no CRM account has this street or a similar name.
+  Evidence:
+    - no CRM account at 640 Walnut Bottom Rd, Carlisle, PA 17015 and no similar name
+    - similar name 'Bellhaven of New Carlisle' ignored: already matched to website community 'Bellhaven of New Carlisle'
+  Writes (after approval):
+      create new account:
+        name = Bellhaven of Carlisle
+        parent_id = 0015QAPLGS3FVYEEEM
+        billing_street = 640 Walnut Bottom Rd
+        billing_city = Carlisle
+        billing_state = PA
+        billing_zip = 17015
+        phone = (260) 386-7765
+        care_type = Skilled Nursing
+        status = Active
+        note = Created: Bellhaven website lists 'Bellhaven of Carlisle' (640 Walnut Bottom Rd, Carlisle, PA) and no CRM account existed.
+
+Bellhaven of Chagrin Falls  [CRM: Riverbend Manor Care Center / 001RJU1X4NBWC1Q0G7]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + street: '150 River St' ~ '150 River St'
+    + city: 'Chagrin Falls' ~ 'Chagrin Falls'
+    + state: 'OH' ~ 'OH'
+    + zip: '44022' ~ '44022'
+    - name: website 'Bellhaven of Chagrin Falls' vs CRM 'Riverbend Manor Care Center'
+    - phone: website '(231) 283-7448' vs CRM '(517) 457-9548'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven of Chesterton  [CRM: Chesterton Senior Commons / 0013NUZQHQUEZ8DXEG]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Chesterton' ~ 'Chesterton Senior Commons'
+    + street: '1250 NW Franklin Street' ~ '1250 Northwest Franklin St'
+    + city: 'Chesterton' ~ 'Chesterton'
+    + state: 'IN' ~ 'IN'
+    + zip: '46304' ~ '46304'
+    + phone: '(216) 551-3978' ~ '(216) 551-3978'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven of Defiance  [CRM: Bellhaven of Defiance / 001R4PXTUD9R6FNN8V]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Defiance' ~ 'Bellhaven of Defiance'
+    + street: '700 Carpenter Rd' ~ '700 Carpenter Road'
+    + city: 'Defiance' ~ 'Defiance'
+    + state: 'OH' ~ 'OH'
+    + zip: '43512' ~ '43512'
+    - phone: website '(330) 691-2711' vs CRM '(231) 238-4862'
+    $ revenue $66,000, AR $9,500
+  Writes: none
+
+Bellhaven of Goshen  [CRM: Bellhaven of Goshen / 001JQER1RMYKNRLNME]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Goshen' ~ 'Bellhaven of Goshen'
+    + street: '1610 College Ave' ~ '1610 College Avenue'
+    + city: 'Goshen' ~ 'Goshen'
+    + state: 'IN' ~ 'IN'
+    + zip: '46526' ~ '46526'
+    - phone: website '(330) 405-6040' vs CRM '(517) 409-8156'
+    $ revenue $121,000, AR $0
+  Writes: none
+
+Bellhaven of Kalamazoo  [CRM: Bellhaven of Kalamazoo / 001NSHWKQD0YJLPQ20]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Kalamazoo' ~ 'Bellhaven of Kalamazoo'
+    + street: '3222 Gull Rd' ~ '3222 Gull Road'
+    + city: 'Kalamazoo' ~ 'Kalamazoo'
+    + state: 'MI' ~ 'MI'
+    + zip: '49048' ~ '49048'
+    + phone: '(231) 460-1964' ~ '(231) 460-1964'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven of Kettering  [CRM: Kettering Care Centre / 001WR41PYNWXCAE2X4]
+  REPARENT / FIX
+  Website lists it as Bellhaven but the CRM parent is Harborview Care Group (Parent Account), and it does not have both revenue and AR, so the account moves directly.
+  Evidence:
+    + match: kept of 3 duplicates: no Bellhaven account, no single contact holder; closest name ('Kettering Care Centre' 0.42, 'Kettering Senior Campus' 0.40, 'Kettering Nursing & Rehabilitation' 0.32)
+    + name: 'Bellhaven of Kettering' ~ 'Kettering Care Centre'
+    + street: '3313 Wilmington Pike' ~ '3313 Wilmington Pike'
+    + city: 'Kettering' ~ 'Kettering'
+    + state: 'OH' ~ 'OH'
+    + zip: '45429' ~ '45429'
+    - CLOSE CALL: kept account won on closest name by 0.02
+    - phone: website '(231) 269-5449' vs CRM '(419) 600-2603'
+    $ revenue $0, AR $0
+  Writes (after approval):
+      update 001WR41PYNWXCAE2X4:
+        parent_id = 0015QAPLGS3FVYEEEM
+        name = Bellhaven of Kettering
+        note = Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven of Kettering' (3313 Wilmington Pike, Kettering, OH). Previous parent: Harborview Care Group (Parent Account); previous name: 'Kettering Care Centre'. CHOW check: revenue $0, AR $0, so no split.
+
+Bellhaven of Kettering  [CRM: Kettering Nursing & Rehabilitation / 0016KTS1UAWBRXS09J]
+  MARK_DUPLICATE / FIX
+  Another account for the same facility; it is retired in favour of the kept account.
+  Evidence:
+    + kept account: 001WR41PYNWXCAE2X4 (no Bellhaven account, no single contact holder; closest name ('Kettering Care Centre' 0.42, 'Kettering Senior Campus' 0.40, 'Kettering Nursing & Rehabilitation' 0.32))
+    + name: 'Bellhaven of Kettering' ~ 'Kettering Nursing & Rehabilitation'
+    + street: '3313 Wilmington Pike' ~ '3313 Wilmington Pike'
+    + city: 'Kettering' ~ 'Kettering'
+    + state: 'OH' ~ 'OH'
+    + zip: '45429' ~ '45429'
+    - CLOSE CALL: kept account won on closest name by 0.02
+    - phone: website '(231) 269-5449' vs CRM '(216) 345-3441'
+    $ revenue $0, AR $0
+  Writes (after approval):
+      update 0016KTS1UAWBRXS09J:
+        duplicate_of_account = 001WR41PYNWXCAE2X4
+        status = Inactive
+        note = Duplicate of 001WR41PYNWXCAE2X4 ('Kettering Care Centre'): same facility as website community 'Bellhaven of Kettering' (3313 Wilmington Pike, Kettering).
+
+Bellhaven of Kettering  [CRM: Kettering Senior Campus / 001B7XZAA3AFALS9GP]
+  MARK_DUPLICATE / FIX
+  Another account for the same facility; it is retired in favour of the kept account.
+  Evidence:
+    + kept account: 001WR41PYNWXCAE2X4 (no Bellhaven account, no single contact holder; closest name ('Kettering Care Centre' 0.42, 'Kettering Senior Campus' 0.40, 'Kettering Nursing & Rehabilitation' 0.32))
+    + name: 'Bellhaven of Kettering' ~ 'Kettering Senior Campus'
+    + street: '3313 Wilmington Pike' ~ '3313 Wilmington Pk'
+    + city: 'Kettering' ~ 'Kettering'
+    + state: 'OH' ~ 'OH'
+    + zip: '45429' ~ '45429'
+    - CLOSE CALL: kept account won on closest name by 0.02
+    - phone: website '(231) 269-5449' vs CRM '(517) 646-8751'
+    $ revenue $0, AR $0
+  Writes (after approval):
+      update 001B7XZAA3AFALS9GP:
+        duplicate_of_account = 001WR41PYNWXCAE2X4
+        status = Inactive
+        note = Duplicate of 001WR41PYNWXCAE2X4 ('Kettering Care Centre'): same facility as website community 'Bellhaven of Kettering' (3313 Wilmington Pike, Kettering).
+
+Bellhaven of Maplewood  [CRM: Bellhaven of Maplewood / 001L3LGR6W69J8DYYV]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Maplewood' ~ 'Bellhaven of Maplewood'
+    + street: '210 Orchard Lane' ~ '210 Orchard Ln'
+    + city: 'Maplewood' ~ 'Maplewood'
+    + state: 'OH' ~ 'OH'
+    + zip: '44280' ~ '44280'
+    + phone: '(614) 250-9447' ~ '(614) 250-9447'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven of Marietta  [CRM: Bellhaven of Marietta / 001A34WFSUYHCRBLFT]
+  CHOW_SPLIT / FIX
+  Website lists it as Bellhaven but the CRM parent is Cedar Trail Communities (Parent Account) and it has both revenue and AR, so the old account stays and a new one is created.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Marietta' ~ 'Bellhaven of Marietta'
+    + street: '805 Colegate Dr' ~ '805 Colegate Drive'
+    + city: 'Marietta' ~ 'Marietta'
+    + state: 'OH' ~ 'OH'
+    + zip: '45750' ~ '45750'
+    - phone: website '(614) 337-1967' vs CRM '(419) 353-5019'
+    $ revenue $51,250, AR $3,800
+  Writes (after approval):
+      create new account:
+        name = Bellhaven of Marietta
+        parent_id = 0015QAPLGS3FVYEEEM
+        billing_street = 805 Colegate Dr
+        billing_city = Marietta
+        billing_state = OH
+        billing_zip = 45750
+        phone = (614) 337-1967
+        care_type = Skilled Nursing
+        status = Active
+        note = Created after change of ownership to Bellhaven Senior Living (website: 'Bellhaven of Marietta'). Prior account 001A34WFSUYHCRBLFT ('Bellhaven of Marietta', Cedar Trail Communities (Parent Account)) keeps its history: revenue $51,250, AR $3,800.
+      update 001A34WFSUYHCRBLFT:
+        chow_current_account = {new_account_id}
+        note = Change of ownership: facility now owned by Bellhaven Senior Living (website: 'Bellhaven of Marietta'). Not re-parented because it has revenue $51,250, AR $3,800; current account is {new_account_id}.
+
+Bellhaven of Marion  [CRM: Bellhaven of Marion / 0015L38R1Z5947ZZP7]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Marion' ~ 'Bellhaven of Marion'
+    + street: '199 Barks Rd W' ~ '199 Barks Road West'
+    + city: 'Marion' ~ 'Marion'
+    + state: 'OH' ~ 'OH'
+    + zip: '43302' ~ '43302'
+    - phone: website '(517) 847-7948' vs CRM '(330) 314-3109'
+    $ revenue $87,000, AR $0
+  Writes: none
+
+Bellhaven of Meadville  [CRM: Bellhaven of Meadville / 001KC1NG7EZDEKKA3T]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Meadville' ~ 'Bellhaven of Meadville'
+    + street: '341 Chestnut St' ~ '341 Chestnut Street'
+    + city: 'Meadville' ~ 'Meadville'
+    + state: 'PA' ~ 'PA'
+    + zip: '16335' ~ '16335'
+    + phone: '(419) 848-5389' ~ '(419) 848-5389'
+    $ revenue $87,000, AR $1,000
+  Writes: none
+
+Bellhaven of New Carlisle  [CRM: Bellhaven of New Carlisle / 001AQGPZ5G5VRES536]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of New Carlisle' ~ 'Bellhaven of New Carlisle'
+    + street: '875 Elm Street' ~ '875 Elm St'
+    + city: 'New Carlisle' ~ 'New Carlisle'
+    + state: 'OH' ~ 'OH'
+    + zip: '45344' ~ '45344'
+    + phone: '(614) 900-2177' ~ '(614) 900-2177'
+    $ revenue $156,000, AR $0
+  Writes: none
+
+Bellhaven of Owosso  [CRM: Bellhaven of Owosso / 001EGU7BMJ942ZTRE6]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: kept of 2 duplicates: 2 Bellhaven accounts have contacts; tie-break: its phone (734) 503-1363 matches the website
+    + name: 'Bellhaven of Owosso' ~ 'Bellhaven of Owosso'
+    + street: '1120 W Main St' ~ '1120 W Main St'
+    + city: 'Owosso' ~ 'Owosso'
+    + state: 'MI' ~ 'MI'
+    + zip: '48867' ~ '48867'
+    + phone: '(734) 503-1363' ~ '(734) 503-1363'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven of Owosso  [CRM: Bellhaven of Owosso / 001QU150PM4Z15UA71]
+  MARK_DUPLICATE / FIX
+  Another account for the same facility; it is retired in favour of the kept account.
+  Evidence:
+    + kept account: 001EGU7BMJ942ZTRE6 (2 Bellhaven accounts have contacts; tie-break: its phone (734) 503-1363 matches the website)
+    + name: 'Bellhaven of Owosso' ~ 'Bellhaven of Owosso'
+    + street: '1120 W Main St' ~ '1120 West Main Street'
+    + city: 'Owosso' ~ 'Owosso'
+    + state: 'MI' ~ 'MI'
+    + zip: '48867' ~ '48867'
+    - phone: website '(734) 503-1363' vs CRM '(330) 383-5991'
+    $ revenue $0, AR $0
+  Writes (after approval):
+      update 001QU150PM4Z15UA71:
+        duplicate_of_account = 001EGU7BMJ942ZTRE6
+        status = Inactive
+        note = Duplicate of 001EGU7BMJ942ZTRE6 ('Bellhaven of Owosso'): same facility as website community 'Bellhaven of Owosso' (1120 W Main St, Owosso).
+
+Bellhaven of Port Clinton  [CRM: Bellhaven of Port Clinton / 001UELXDAKFRKB8932]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: kept of 2 duplicates: the only Bellhaven account with contacts
+    + name: 'Bellhaven of Port Clinton' ~ 'Bellhaven of Port Clinton'
+    + street: '1420 Harbor Point Dr' ~ '1420 Harbor Point Dr'
+    + city: 'Port Clinton' ~ 'Port Clinton'
+    + state: 'OH' ~ 'OH'
+    + zip: '43452' ~ '43452'
+    - phone: website '(330) 733-6423' vs CRM '(614) 512-8712'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven of Port Clinton  [CRM: Harborview Nursing & Rehab of Port Clinton / 001JD2MWRA74LTSN24]
+  MARK_DUPLICATE / FIX
+  Another account for the same facility; it is retired in favour of the kept account.
+  Evidence:
+    + kept account: 001UELXDAKFRKB8932 (the only Bellhaven account with contacts)
+    + name: 'Bellhaven of Port Clinton' ~ 'Harborview Nursing & Rehab of Port Clinton'
+    + street: '1420 Harbor Point Dr' ~ '1420 Harbor Point Drive'
+    + city: 'Port Clinton' ~ 'Port Clinton'
+    + state: 'OH' ~ 'OH'
+    + zip: '43452' ~ '43452'
+    - phone: website '(330) 733-6423' vs CRM '(216) 314-1338'
+    $ revenue $0, AR $0
+  Writes (after approval):
+      update 001JD2MWRA74LTSN24:
+        duplicate_of_account = 001UELXDAKFRKB8932
+        status = Inactive
+        note = Duplicate of 001UELXDAKFRKB8932 ('Bellhaven of Port Clinton'): same facility as website community 'Bellhaven of Port Clinton' (1420 Harbor Point Dr, Port Clinton).
+
+Bellhaven of Portsmouth  [CRM: Bellhaven of Portsmouth / 001CF3LDWVRGL09P4F]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Portsmouth' ~ 'Bellhaven of Portsmouth'
+    + street: '2222 Gallia St' ~ '2222 Gallia St'
+    + city: 'Portsmouth' ~ 'Portsmouth'
+    + state: 'OH' ~ 'OH'
+    + phone: '(330) 431-2495' ~ '(330) 431-2495'
+    - zip: website '45662' vs CRM '45626'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven of Saline  [CRM: Bellhaven of Saline / 001MVVAPY6U5TVYRC4]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Saline' ~ 'Bellhaven of Saline'
+    + street: '980 W Michigan Ave' ~ '980 West Michigan Avenue'
+    + city: 'Saline' ~ 'Saline'
+    + state: 'MI' ~ 'MI'
+    + zip: '48176' ~ '48176'
+    + phone: '(614) 868-2766' ~ '(614) 868-2766'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven of Tiffin  [CRM: Bellhaven of Tiffin / 001U6RW32TY0WSXZZB]
+  CHOW_SPLIT / FIX
+  Website lists it as Bellhaven but the CRM parent is Cedar Trail Communities (Parent Account) and it has both revenue and AR, so the old account stays and a new one is created.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Tiffin' ~ 'Bellhaven of Tiffin'
+    + street: '45 St Lawrence Dr' ~ '45 St Lawrence Dr'
+    + city: 'Tiffin' ~ 'Tiffin'
+    + state: 'OH' ~ 'OH'
+    + zip: '44883' ~ '44883'
+    - phone: website '(260) 589-2589' vs CRM '(614) 829-9278'
+    $ revenue $84,000, AR $12,400
+  Writes (after approval):
+      create new account:
+        name = Bellhaven of Tiffin
+        parent_id = 0015QAPLGS3FVYEEEM
+        billing_street = 45 St Lawrence Dr
+        billing_city = Tiffin
+        billing_state = OH
+        billing_zip = 44883
+        phone = (260) 589-2589
+        care_type = Skilled Nursing
+        status = Active
+        note = Created after change of ownership to Bellhaven Senior Living (website: 'Bellhaven of Tiffin'). Prior account 001U6RW32TY0WSXZZB ('Bellhaven of Tiffin', Cedar Trail Communities (Parent Account)) keeps its history: revenue $84,000, AR $12,400.
+      update 001U6RW32TY0WSXZZB:
+        chow_current_account = {new_account_id}
+        note = Change of ownership: facility now owned by Bellhaven Senior Living (website: 'Bellhaven of Tiffin'). Not re-parented because it has revenue $84,000, AR $12,400; current account is {new_account_id}.
+
+Bellhaven of Wooster  [CRM: Bellhaven of Wooster / 001W5G121A7SMRP58M]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Wooster' ~ 'Bellhaven of Wooster'
+    + street: '2301 Cleveland Road' ~ '2301 Cleveland Rd'
+    + city: 'Wooster' ~ 'Wooster'
+    + state: 'OH' ~ 'OH'
+    + zip: '44691' ~ '44691'
+    + phone: '(517) 712-7557' ~ '(517) 712-7557'
+    $ revenue $25,000, AR $0
+  Writes: none
+
+Bellhaven of Zanesville  [CRM: Cedar Trail of Zanesville / 001H1JMVZWP46D5VUF]
+  REPARENT / FIX
+  Website lists it as Bellhaven but the CRM parent is Cedar Trail Communities (Parent Account), and it does not have both revenue and AR, so the account moves directly.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven of Zanesville' ~ 'Cedar Trail of Zanesville'
+    + street: '2680 Maple Ave' ~ '2680 Maple Avenue'
+    + city: 'Zanesville' ~ 'Zanesville'
+    + state: 'OH' ~ 'OH'
+    + zip: '43701' ~ '43701'
+    - phone: website '(814) 599-2533' vs CRM '(517) 817-8191'
+    $ revenue $0, AR $0
+  Writes (after approval):
+      update 001H1JMVZWP46D5VUF:
+        parent_id = 0015QAPLGS3FVYEEEM
+        name = Bellhaven of Zanesville
+        note = Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven of Zanesville' (2680 Maple Ave, Zanesville, OH). Previous parent: Cedar Trail Communities (Parent Account); previous name: 'Cedar Trail of Zanesville'. CHOW check: revenue $0, AR $0, so no split.
+
+Bellhaven Rehabilitation & Nursing of Grove City  [CRM: Bellhaven Rehab and Nursing of Grove City / 001TZCSTBZFM6K5BGN]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + street: '3985 Broadway' ~ '3985 Broadway'
+    + city: 'Grove City' ~ 'Grove City'
+    + state: 'OH' ~ 'OH'
+    + zip: '43123' ~ '43123'
+    + phone: '(614) 555-7729' ~ '(614) 555-7729'
+    - name: website 'Bellhaven Rehabilitation & Nursing of Grove City' vs CRM 'Bellhaven Rehab and Nursing of Grove City'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven Shores of Erie  [CRM: Bellhaven Shores of Erie / 001CVBBCSDM7YHN220]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: kept of 2 duplicates: the only Bellhaven account with contacts
+    + name: 'Bellhaven Shores of Erie' ~ 'Bellhaven Shores of Erie'
+    + street: '4930 W Lake Rd' ~ '4930 W Lake Rd'
+    + city: 'Erie' ~ 'Erie'
+    + state: 'PA' ~ 'PA'
+    + zip: '16505' ~ '16505'
+    - phone: website '(614) 792-9343' vs CRM '(419) 495-1741'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven Shores of Erie  [CRM: Harborview Shores of Erie / 001BLYF02K97SZLZHH]
+  MARK_DUPLICATE / FIX
+  Another account for the same facility; it is retired in favour of the kept account.
+  Evidence:
+    + kept account: 001CVBBCSDM7YHN220 (the only Bellhaven account with contacts)
+    + name: 'Bellhaven Shores of Erie' ~ 'Harborview Shores of Erie'
+    + street: '4930 W Lake Rd' ~ '4930 West Lake Road'
+    + city: 'Erie' ~ 'Erie'
+    + state: 'PA' ~ 'PA'
+    + zip: '16505' ~ '16505'
+    - phone: website '(614) 792-9343' vs CRM '(517) 775-8456'
+    $ revenue $0, AR $0
+  Writes (after approval):
+      update 001BLYF02K97SZLZHH:
+        duplicate_of_account = 001CVBBCSDM7YHN220
+        status = Inactive
+        note = Duplicate of 001CVBBCSDM7YHN220 ('Bellhaven Shores of Erie'): same facility as website community 'Bellhaven Shores of Erie' (4930 W Lake Rd, Erie).
+
+Bellhaven Terrace of Akron  [CRM: Bellhaven Terrace of Akron / 0019Y4J61ZBG4R00CD]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven Terrace of Akron' ~ 'Bellhaven Terrace of Akron'
+    + street: '55 Ridgewood Avenue' ~ '55 Ridgewood Ave'
+    + city: 'Akron' ~ 'Akron'
+    + state: 'OH' ~ 'OH'
+    + zip: '44313' ~ '44313'
+    + phone: '(260) 899-4605' ~ '(260) 899-4605'
+    $ revenue $101,000, AR $9,000
+  Writes: none
+
+Bellhaven Willow Creek  [CRM: Sunny Acres Retirement Home / 0017MN2JYAJBDS8WQZ]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + street: '8060 Willow Creek Ln' ~ '8060 Willow Creek Lane'
+    + city: 'Portage' ~ 'Portage'
+    + state: 'MI' ~ 'MI'
+    + zip: '49024' ~ '49024'
+    - name: website 'Bellhaven Willow Creek' vs CRM 'Sunny Acres Retirement Home'
+    - phone: website '(419) 394-5494' vs CRM '(216) 898-7925'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven Woods of Toledo  [CRM: Bellhaven Woods of Toledo / 0014DHACE6WQU3RMM5]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'Bellhaven Woods of Toledo' ~ 'Bellhaven Woods of Toledo'
+    + street: '4850 NW Sylvania Ave' ~ '4850 Northwest Sylvania Avenue'
+    + city: 'Toledo' ~ 'Toledo'
+    + state: 'OH' ~ 'OH'
+    + zip: '43623' ~ '43623'
+    + phone: '(734) 388-8242' ~ '(734) 388-8242'
+    $ revenue $54,000, AR $0
+  Writes: none
+
+The Arbors at Bellhaven - Dayton  [CRM: Arbors at Bellhaven Dayton / 0010KJFP601YNTZVDA]
+  NO_CHANGE / OK
+  Already under Bellhaven and on the website; nothing to change.
+  Evidence:
+    + match: single strong match
+    + name: 'The Arbors at Bellhaven - Dayton' ~ 'Arbors at Bellhaven Dayton'
+    + street: '2210 Salem Ave' ~ '2210 Salem Ave'
+    + city: 'Dayton' ~ 'Dayton'
+    + state: 'OH' ~ 'OH'
+    + zip: '45406' ~ '45406'
+    - phone: website '(260) 254-7592' vs CRM '(216) 659-9837'
+    $ revenue $0, AR $0
+  Writes: none
+
+Amberly Manor  [CRM: Amberly Manor / 0015D74ZLRY810RGY5]
+  NAME_ONLY_LOOKALIKE / OK
+  Name resembles website community 'Amberly Manor' but it is in a different city or state, so it is a different facility.
+  Evidence:
+    + name: 'Amberly Manor' ~ 'Amberly Manor'
+    - street: website '4390 Darrow Rd' vs CRM '918 S Nevada Ave'
+    - city: website 'Hudson' vs CRM 'Colorado Springs'
+    - state: website 'OH' vs CRM 'CO'
+    - zip: website '44236' vs CRM '80903'
+    - phone: website '(330) 228-4392' vs CRM '(734) 358-9267'
+    $ revenue $0, AR $0
+  Writes: none
+
+Bellhaven Care Center of Alliance  [CRM: Bellhaven Care Center of Alliance / 00116ETS45BL7DTQP7]
+  NOT_ON_WEBSITE / REVIEW
+  Under Bellhaven in the CRM but not on the website, and no other company has an account at its address.
+  Evidence:
+    - not on Bellhaven's website (strong match to no facility)
+    $ revenue $0, AR $0
+  Suggested (only if you approve):
+      update 00116ETS45BL7DTQP7:
+        status = Needs Review
+        note = Needs Review: Under Bellhaven in the CRM but not on the website, and no other company has an account at its address.
+
+Bellhaven of Coldwater  [CRM: Bellhaven of Coldwater / 0016PVXH4B25HWR7QE]
+  NOT_ON_WEBSITE / REVIEW
+  Under Bellhaven in the CRM but not on the website, and no other company has an account at its address.
+  Evidence:
+    - not on Bellhaven's website (strong match to no facility)
+    $ revenue $0, AR $0
+  Suggested (only if you approve):
+      update 0016PVXH4B25HWR7QE:
+        status = Needs Review
+        note = Needs Review: Under Bellhaven in the CRM but not on the website, and no other company has an account at its address.
+
+Bellhaven of Sandusky  [CRM: Bellhaven of Sandusky / 001SXSF4ELF0Z2LGDM]
+  POSSIBLY_SOLD / REVIEW
+  Under Bellhaven but not on the website, and Millstone Health Partners (Parent Account) has an account at the same address.
+  Evidence:
+    + same address: 'Millstone Care of Sandusky' (Millstone Health Partners (Parent Account))
+    - not on Bellhaven's website (strong match to no facility)
+    $ revenue $130,000, AR $5,200
+  Suggested (only if you approve):
+      update 001SXSF4ELF0Z2LGDM:
+        chow_current_account = 0017JP8Z1UQ763BVK3
+        note = Possibly sold: not on Bellhaven's website, and 'Millstone Care of Sandusky' (Millstone Health Partners (Parent Account)) is at the same address. revenue $130,000, AR $5,200.
+      update 001SXSF4ELF0Z2LGDM:
+        status = Needs Review
+        note = Needs Review: Under Bellhaven but not on the website, and Millstone Health Partners (Parent Account) has an account at the same address.
+
+=== UNRESOLVED (fits zero verdicts; needs your decision) ===
+=== SUMMARY ===
+  CHOW_SPLIT           2
+  CREATE               3
+  MARK_DUPLICATE       7
+  NAME_ONLY_LOOKALIKE  1
+  NOT_ON_WEBSITE       2
+  NO_CHANGE            25
+  POSSIBLY_SOLD        1
+  REPARENT             4
+  WEAK_MATCH           1
+  verdict FIX          16
+  verdict OK           26
+  verdict REVIEW       4
+  UNRESOLVED           0
+  accounts with 2+ outcomes: none
