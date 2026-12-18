@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from bellhaven.decisions import Memory, record_decision
 from bellhaven.matcher import Classifier, DryRun, MatchError, is_parent_account
-from bellhaven.models import CrmAccount, CrmContact, ScrapedFacility, new_account_ref
+from bellhaven.models import CrmAccount, CrmContact, ScrapedFacility, Tag, new_account_ref
 from bellhaven.normalize import norm_street, norm_zip
 from bellhaven.propose import proposal_id, propose, to_proposals
 from bellhaven.snapshot import RAW, load_accounts, load_contacts, load_facilities
@@ -166,8 +167,78 @@ def test_propose_writes_proposals_json_into_the_run_folder(tmp_path: Path) -> No
     shutil.copytree(RAW / "website", run / "website")
     for name in ("crm_accounts.json", "crm_contacts.json"):
         shutil.copy(RAW / name, run / name)
-    out = propose(run)
+    out = propose(run, Memory([]))  # no decisions: not the real data/decisions.jsonl
     saved = json.loads((run / "proposals.json").read_text())
     assert saved == json.loads(json.dumps(out))
     assert len(saved["proposals"]) == 46 and saved["unresolved"] == []
     assert saved["summary"]["NO_CHANGE"] == 25 and saved["summary"]["verdict FIX"] == 16
+
+
+# ---------- rejected WEAK_MATCH -> CREATE (Close the Loop rule, DECISIONS.md s.3) ----------
+
+UNION_SQ = "001GNU41AVXZRLLJ9P"
+UNION_SQ_SITE = "Bellhaven at Union Square"
+CLEARBROOK = "001BP1CWFQELP1V08N"  # unrelated account, used to make a second weak match
+
+
+def _decide(log: Path, accts: list[CrmAccount], account_id: str, kind: str) -> Memory:
+    """Record a human decision on the account's WEAK_MATCH for Union Square."""
+    p = next(p for p in to_proposals(classify(accts))
+             if p.record.account_id == account_id and p.record.tag is Tag.WEAK_MATCH)
+    acct = next(a for a in accts if a.account_id == account_id)
+    if kind == "rejected":
+        record_decision(p, "rejected", acct, reason="different facility", path=log)
+    else:
+        record_decision(p, "approved", acct, suggestion=0, path=log)
+    return Memory.load(log)
+
+
+def _union_square(result: DryRun) -> list[str]:
+    return [r.tag.value for r in result.records if r.facility_name == UNION_SQ_SITE]
+
+
+def _run(accts: list[CrmAccount], memory: Memory) -> DryRun:
+    return Classifier(accts, load_contacts(), load_facilities(), memory).run()
+
+
+def test_a_rejected_weak_match_lets_the_facility_be_created(tmp_path: Path) -> None:
+    accts = load_accounts()
+    result = _run(accts, _decide(tmp_path / "d.jsonl", accts, UNION_SQ, "rejected"))
+    assert _union_square(result) == ["CREATE"]
+    assert records_for(result, UNION_SQ) == []  # the rejected account is left alone
+    assert any(x.startswith(f"Union Square Senior Living ({UNION_SQ}): rejected WEAK_MATCH")
+               for x in result.already_decided)
+
+
+def test_an_approved_weak_match_still_blocks_create(tmp_path: Path) -> None:
+    accts = load_accounts()
+    result = _run(accts, _decide(tmp_path / "d.jsonl", accts, UNION_SQ, "approved"))
+    assert _union_square(result) == []  # no CREATE, and the WEAK_MATCH is already decided
+
+
+def test_a_reopened_rejection_goes_back_to_weak_match(tmp_path: Path) -> None:
+    accts = load_accounts()
+    memory = _decide(tmp_path / "d.jsonl", accts, UNION_SQ, "rejected")
+    moved = changed(UNION_SQ, billing_street="250 Market St")  # address changed: reopens
+    assert _union_square(_run(moved, memory)) == ["WEAK_MATCH"]
+
+
+def test_create_needs_every_weak_match_rejected(tmp_path: Path) -> None:
+    # Give an unrelated account the website phone: now two weak matches for Union Square.
+    accts = changed(CLEARBROOK, phone="(330) 519-9639")
+    log = tmp_path / "d.jsonl"
+    one = _decide(log, accts, UNION_SQ, "rejected")
+    assert sorted(_union_square(_run(accts, one))) == ["WEAK_MATCH"]  # Clearbrook still open
+    both = _decide(log, accts, CLEARBROOK, "rejected")
+    assert _union_square(_run(accts, both)) == ["CREATE"]
+
+
+def test_a_rejection_for_another_facility_does_not_count(tmp_path: Path) -> None:
+    accts = load_accounts()
+    memory = _decide(tmp_path / "d.jsonl", accts, UNION_SQ, "rejected")
+    # Still a similar name to Union Square Senior Living, but not the facility that was rejected.
+    renamed = [f.model_copy(update={"name": "Bellhaven Union Square"})
+               if f.name == UNION_SQ_SITE else f for f in load_facilities()]
+    result = Classifier(accts, load_contacts(), renamed, memory).run()
+    assert [r.tag.value for r in result.records
+            if r.facility_name == "Bellhaven Union Square"] == []  # no CREATE

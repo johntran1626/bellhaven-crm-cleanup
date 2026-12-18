@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from bellhaven.decisions import Event, Memory, account_fingerprint
 from bellhaven.matcher import Classifier, DryRun
 from bellhaven.models import VERDICT_OF, CrmAccount, ResultRecord, Tag, Verdict
 from bellhaven.snapshot import load_accounts, load_contacts, load_facilities
@@ -40,10 +41,23 @@ def _accounts_with(overrides: dict[str, dict[str, str]]) -> list[CrmAccount]:
     return [a.model_copy(update=overrides.get(a.account_id, {})) for a in accounts.values()]
 
 
+def _memory(decisions: list[dict[str, str]], accounts: list[CrmAccount]) -> Memory:
+    """Earlier human decisions, recorded against the accounts as they stand in the case."""
+    by_id = {a.account_id: a for a in accounts}
+    _, facilities = _snapshot()
+    return Memory([Event(
+        at="2026-12-18T00:00:00+00:00", event=d["event"], proposal_id="golden",  # type: ignore[arg-type]
+        account_id=d["account_id"], facility_name=facilities[d["facility"]],
+        account_name=by_id[d["account_id"]].name, tag=Tag(d["tag"]),
+        fingerprint=account_fingerprint(by_id[d["account_id"]]), reason=d.get("reason", ""),
+    ) for d in decisions])
+
+
 @cache
-def _run(overrides_json: str) -> DryRun:
-    overrides = json.loads(overrides_json)
-    return Classifier(_accounts_with(overrides), load_contacts(), load_facilities()).run()
+def _run(overrides_json: str, decisions_json: str = "[]") -> DryRun:
+    accounts = _accounts_with(json.loads(overrides_json))
+    memory = _memory(json.loads(decisions_json), accounts)
+    return Classifier(accounts, load_contacts(), load_facilities(), memory).run()
 
 
 # ---------- 1. every case fits the contract ----------
@@ -59,6 +73,13 @@ def test_case_fits_contract(case: dict[str, Any]) -> None:
     for acct_id in case["no_record"]:
         assert acct_id in accounts, f"no_record names unknown account {acct_id}"
     assert case["expected"] or case["no_record"], "a case must expect something"
+    for d in case.get("decisions", []):
+        assert d["account_id"] in accounts, f"decision on unknown account {d['account_id']}"
+        assert d["facility"] in facilities, f"decision on unknown facility {d['facility']}"
+        assert d["event"] in {"approved", "rejected"}, "a case decision is approved or rejected"
+        Tag(d["tag"])
+        if d["event"] == "rejected":
+            assert d.get("reason", "").strip(), "a rejection needs a reason"
 
     for exp in case["expected"]:
         tag = Tag(exp["tag"])
@@ -105,7 +126,8 @@ def _labels(items: tuple[str, ...]) -> set[str]:
 
 @pytest.mark.parametrize("case", RULE_CASES)
 def test_current_rules_produce_case(case: dict[str, Any]) -> None:
-    result = _run(json.dumps(case["overrides"], sort_keys=True))
+    result = _run(json.dumps(case["overrides"], sort_keys=True),
+                  json.dumps(case.get("decisions", []), sort_keys=True))
     _, facilities = _snapshot()
     slug_of = {name: slug for slug, name in facilities.items()}
     problems: list[str] = []

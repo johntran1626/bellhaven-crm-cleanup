@@ -50,6 +50,16 @@ a human to decide.
 - **No match:** no street match and no similar name. Result: CREATE. A name already classified as a
   lookalike doesn't count as a similar name here. Example: Amberly Manor (Hudson, OH) is CREATE,
   even though there's an "Amberly Manor" in Colorado Springs, CO.
+- **Rejected weak match** (added in Close the Loop, 2026-12-18): when a human rejects a WEAK_MATCH,
+  the website facility is treated as having no matching account and goes through the normal CREATE
+  rules. The rejected account no longer counts as a similar name, and it stays untouched. The create
+  guard still applies: block if any account is at the facility's street and zip.
+  - Every weak match for the facility must be rejected; one approved or undecided still blocks CREATE.
+  - The rejection counts only while it is in force: if the rejected account's parent, address or
+    status changes, the decision reopens and it is a WEAK_MATCH again (no CREATE).
+  - The rejection belongs to one website facility (by name); it does not count for another.
+  - Example: Bellhaven at Union Square (118 Union Square Dr) is CREATE after "Union Square Senior
+    Living" (240 Market St, under Juniper Point) was rejected as a different facility.
 
 ## 4. Order of checks
 

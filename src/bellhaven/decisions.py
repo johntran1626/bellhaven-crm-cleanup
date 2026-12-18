@@ -16,6 +16,8 @@ money never does.
   - An account with a human decision (or a write result) whose fingerprint still matches is
     never proposed again. It still counts for matching, so its website facility stays claimed.
   - A CREATE that was decided is not proposed again unless the website address changes.
+  - A rejected WEAK_MATCH (still in force) means that account is not the website facility: it no
+    longer counts as a similar name, so the facility can get CREATE (DECISIONS.md s.3).
 
 Run with: make decisions   (prints a summary of the file)
 """
@@ -58,7 +60,8 @@ class Event(BaseModel):
     proposal: Proposal | None = None  # stored on 'approved'
     detail: str = ""
     created_account_id: str | None = None  # set on 'applied'/'partial' when a create ran
-    seen_updated_at: str | None = None  # the account's updated_at when it was approved
+    # approved: the account's updated_at when it was approved; applied: as read back after the write
+    seen_updated_at: str | None = None
     reason: str = ""  # required on 'rejected': the human's short reason
 
 
@@ -118,6 +121,15 @@ class Memory:
     def is_decided(self, a: CrmAccount) -> bool:
         last = self.latest(a.account_id)
         return last is not None and last.fingerprint == account_fingerprint(a)
+
+    def rejected_weak_match(self, a: CrmAccount, f: ScrapedFacility) -> Event | None:
+        """A human's rejection of account a as a WEAK_MATCH for website facility f, if it is
+        still in force (the account's latest event, and its parent/address/status unchanged)."""
+        last = self.latest(a.account_id)
+        if (last is not None and last.event == "rejected" and last.tag is Tag.WEAK_MATCH
+                and last.facility_name == f.name and self.is_decided(a)):
+            return last
+        return None
 
     def create_decided(self, f: ScrapedFacility) -> bool:
         last = self._by_facility.get(f.name)

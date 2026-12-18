@@ -427,7 +427,10 @@ class Classifier:
             self._add(_record(
                 Tag.WEAK_MATCH, f, a, reason, evidence(f, a),
                 suggested=(_needs_review(a, reason),)), first_wins=True)
-        if weak:
+        # A weak match a human rejected (still in force) is not this facility, so it does not
+        # block CREATE. Every weak match must be rejected; an approved one still blocks.
+        rejected = [(a, e) for a in weak if (e := self.memory.rejected_weak_match(a, f))]
+        if len(rejected) < len(weak):
             return
         if self.memory.create_decided(f):
             self.out.already_decided.append(f"CREATE {f.name}: already decided")
@@ -439,13 +442,20 @@ class Classifier:
             if a.account_id in self.claimed and names_similar(f.name, a.name)
         ) + tuple(
             f"similar name '{a.name}' ignored: a lookalike in {a.billing_city}, "
-            f"{a.billing_state}" for a in looks)
+            f"{a.billing_state}" for a in looks) + tuple(
+            f"similar name '{a.name}' ({a.billing_street}) ignored: a human rejected it as "
+            f"this facility ({e.reason})" for a, e in rejected)
+        if rejected:
+            why = ("On the website but no CRM account has this street, and the only similar "
+                   "name was rejected by a human as a different facility.")
+            none_at = f"no CRM account at {f.street}, {f.city}, {f.state} {f.zip}"
+        else:
+            why = "On the website but no CRM account has this street or a similar name."
+            none_at = (f"no CRM account at {f.street}, {f.city}, {f.state} {f.zip} "
+                       "and no similar name")
         self._add(_record(
-            Tag.CREATE, f, None,
-            "On the website but no CRM account has this street or a similar name.",
-            evidence(f, None, also_differed=(
-                f"no CRM account at {f.street}, {f.city}, {f.state} {f.zip} "
-                "and no similar name",) + ignored),
+            Tag.CREATE, f, None, why,
+            evidence(f, None, also_differed=(none_at,) + ignored),
             writes=(_new_account(
                 f, self.bell_id,
                 f"Created: Bellhaven website lists '{f.name}' ({f.street}, {f.city}, "

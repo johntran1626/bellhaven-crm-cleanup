@@ -289,6 +289,79 @@ def test_a_review_suggestion_is_applied_alone(tmp_path: Path) -> None:
     assert sandusky.status == "Needs Review" and sandusky.chow_current_account == ""
 
 
+def test_both_suggestions_of_one_review_item_are_applied(tmp_path: Path) -> None:
+    """Sandusky: our own write of suggestion 1 must not block suggestion 2."""
+    log, accts = tmp_path / "d.jsonl", load_accounts()
+    approve(log, accts, SANDUSKY, suggestion=0)  # chow_current_account
+    approve(log, accts, SANDUSKY, suggestion=1)  # Needs Review
+    crm = FakeCrm(accts)
+    n, text = go(crm, log)
+    assert n == 2, text
+    sandusky = crm.accounts[SANDUSKY]
+    assert sandusky.status == "Needs Review" and sandusky.chow_current_account
+    assert events(log) == ["approved", "approved", "applied", "applied"]
+    assert pending_approvals(Memory.load(log)) == []
+
+
+def _first_suggestion_only(tmp_path: Path) -> tuple[Path, FakeCrm]:
+    log, accts = tmp_path / "d.jsonl", load_accounts()
+    approve(log, accts, SANDUSKY, suggestion=0)
+    approve(log, accts, SANDUSKY, suggestion=1)
+    crm = FakeCrm(accts)
+    assert go(crm, log, limit=1)[0] == 1  # suggestion 1 only
+    return log, crm
+
+
+def _outside_edit(crm: FakeCrm, **fields: object) -> None:
+    """Someone else edits the account in the CRM: the CRM moves updated_at."""
+    crm.accounts[SANDUSKY] = crm.accounts[SANDUSKY].model_copy(
+        update={**fields, "updated_at": "2026-12-20 00:00:59Z"})
+
+
+@pytest.mark.parametrize("edit", [
+    {"status": "Inactive"},  # parent/address/status check catches it
+    {"phone": "(555) 010-0000"},  # only updated_at shows this one
+    {"outstanding_ar": 5000},  # money
+], ids=["status", "phone", "ar"])
+def test_an_outside_edit_after_our_first_suggestion_still_blocks(
+        tmp_path: Path, edit: dict[str, object]) -> None:
+    log, crm = _first_suggestion_only(tmp_path)
+    _outside_edit(crm, **edit)
+    before = len(crm.writes())
+    n, text = go(crm, log)
+    assert n == 0 and len(crm.writes()) == before, text
+    assert "SKIPPED" in text and "after our write of suggestion 1" in text
+    assert len(pending_approvals(Memory.load(log))) == 1  # the approval still waits
+
+
+def _as_older_log(log: Path, crm: FakeCrm) -> None:
+    """Rewrite the applied line as the older write path kept it: no read-back updated_at,
+    recorded in the same second as the CRM's own timestamp."""
+    lines = log.read_text().splitlines()
+    e = json.loads(lines[-1])
+    assert e["event"] == "applied"
+    e["seen_updated_at"] = None
+    e["at"] = crm.accounts[SANDUSKY].updated_at.replace(" ", "T").replace("Z", "+00:00")
+    log.write_text("\n".join([*lines[:-1], json.dumps(e)]) + "\n")
+
+
+def test_an_older_log_without_read_back_time_still_allows_our_own_next_suggestion(
+        tmp_path: Path) -> None:
+    log, crm = _first_suggestion_only(tmp_path)
+    _as_older_log(log, crm)
+    n, text = go(crm, log)
+    assert n == 1, text
+    assert crm.accounts[SANDUSKY].status == "Needs Review"
+
+
+def test_an_older_log_still_blocks_an_outside_edit_after_our_write(tmp_path: Path) -> None:
+    log, crm = _first_suggestion_only(tmp_path)
+    _as_older_log(log, crm)
+    _outside_edit(crm, phone="(555) 010-0000")
+    n, text = go(crm, log)
+    assert n == 0 and "SKIPPED" in text and "is after" in text, text
+
+
 def test_after_applying_the_next_proposal_run_does_not_repeat_it(tmp_path: Path) -> None:
     log, accts = tmp_path / "d.jsonl", load_accounts()
     approve(log, accts, LIMA)

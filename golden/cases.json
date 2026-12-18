@@ -4,6 +4,7 @@
     "input": "Every case runs on the full 'before' snapshot in data/raw/ (taken 2026-12-18T03:39:13Z). 'overrides' changes fields on real accounts to simulate a later state.",
     "expected": "One entry per record the case's accounts must produce. Each entry is keyed by account_id; a CREATE has account_id null and is keyed by facility slug.",
     "no_record": "Account ids that must produce no record at all.",
+    "decisions": "Optional. Human decisions already in data/decisions.jsonl when the case runs (event, account_id, facility slug, tag, reason). Each is recorded against the account as it stands after 'overrides', so it is still in force.",
     "expected_to_fail": "Optional. The rule this case needs is not built yet; the test is marked expected-to-fail (strict), so it flags when it starts passing.",
     "evidence.agreed / evidence.differed": "Exact set of clue labels (name, street, city, state, zip, phone) that must agree / differ.",
     "evidence.must_mention": "Text that must appear somewhere in the evidence.",
@@ -755,6 +756,58 @@
       },
       "no_record": ["0011AB44D05WLA9HTX"],
       "expected": []
+    },
+    {
+      "id": "20-weak-match-rejected-create",
+      "category": "Human rejected a WEAK_MATCH -> the website facility gets CREATE",
+      "rule": "Proposed rule (Close the Loop, pending approval): a rejected WEAK_MATCH means the website facility has no matching account. It goes through the normal CREATE rules; the rejected account no longer counts as a similar name and is left untouched.",
+      "overrides": {},
+      "decisions": [
+        {
+          "event": "rejected",
+          "account_id": "001GNU41AVXZRLLJ9P",
+          "facility": "bellhaven-at-union-square",
+          "tag": "WEAK_MATCH",
+          "reason": "Different street, can't confirm facility"
+        }
+      ],
+      "no_record": ["001GNU41AVXZRLLJ9P"],
+      "expected": [
+        {
+          "facility": "bellhaven-at-union-square",
+          "account_id": null,
+          "tag": "CREATE",
+          "verdict": "FIX",
+          "reason": "Bellhaven at Union Square is on the website. The only similar CRM account, Union Square Senior Living (240 Market St), was rejected by a human as a different facility, so a new account is created.",
+          "reason_must_mention": ["website"],
+          "evidence": {
+            "agreed": [],
+            "differed": [],
+            "must_mention": ["118 Union Square Dr", "Union Square Senior Living", "rejected"],
+            "lifetime_revenue": null,
+            "outstanding_ar": null
+          },
+          "writes": [
+            {
+              "action": "create",
+              "account_id": null,
+              "fields": {
+                "name": "Bellhaven at Union Square",
+                "parent_id": "0015QAPLGS3FVYEEEM",
+                "billing_street": "118 Union Square Dr",
+                "billing_city": "New Albany",
+                "billing_state": "OH",
+                "billing_zip": "43054",
+                "phone": "(330) 519-9639",
+                "care_type": "Assisted Living",
+                "status": "Active"
+              },
+              "absent": []
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
     }
   ]
 }

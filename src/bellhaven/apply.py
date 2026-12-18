@@ -9,6 +9,9 @@ data/decisions.jsonl, which hold the exact proposal that was shown and approved.
   - the stored proposal must still match its approval id (nothing edited since);
   - the account is re-read live: parent, address and status must equal what was approved, and
     updated_at must not have moved (A8); REPARENT / CHOW_SPLIT re-run the CHOW rule live;
+  - the one allowed exception: a second approved suggestion of the same proposal, right after
+    our own write of the first. Then the account must look exactly as our write left it (same
+    parent, address, status and updated_at as read back), and revenue and AR as approved;
   - a create first searches the live CRM for an account at the same street and zip (A6);
   - a half-done CHOW split is finished before anything else (A7);
   - notes are added with a date, never replaced (A9);
@@ -197,6 +200,56 @@ def _resolved_updates(unit: Unit, memory: Memory) -> dict[str, str] | None:
     return out
 
 
+def _parse_time(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace(" ", "T").replace("Z", "+00:00"))
+
+
+def own_earlier_write(memory: Memory, unit: Unit) -> Event | None:
+    """Our applied write of another suggestion of this same proposal, if it is the latest event
+    about the account (so nothing was decided or written about it since)."""
+    a = unit.approval
+    last = memory.latest(a.account_id) if a.account_id else None
+    if (last is not None and last.event == "applied" and last.proposal_id == a.proposal_id
+            and last.suggestion != a.suggestion and a.suggestion is not None):
+        return last
+    return None
+
+
+def _changed_since_approval(live: CrmAccount, unit: Unit, memory: Memory) -> list[str]:
+    """A8: the account must be exactly as it was approved, or exactly as our own earlier write
+    of another suggestion of this proposal left it. Anything else blocks."""
+    a = unit.approval
+    ours = own_earlier_write(memory, unit)
+    if ours is None:
+        problems = []
+        if account_fingerprint(live) != a.fingerprint:
+            problems.append("parent, address or status changed since approval: re-propose")
+        if a.seen_updated_at and live.updated_at != a.seen_updated_at:
+            problems.append(f"account changed since approval (updated_at "
+                            f"{a.seen_updated_at} -> {live.updated_at}): re-propose")
+        return problems
+    problems = []
+    if account_fingerprint(live) != ours.fingerprint:
+        problems.append("parent, address or status changed after our write of suggestion "
+                        f"{(ours.suggestion or 0) + 1}: re-propose")
+    if ours.seen_updated_at is not None:
+        if live.updated_at != ours.seen_updated_at:
+            problems.append(f"account changed after our write of suggestion "
+                            f"{(ours.suggestion or 0) + 1} (updated_at {ours.seen_updated_at} "
+                            f"-> {live.updated_at}): re-propose")
+    elif _parse_time(live.updated_at) > _parse_time(ours.at):
+        # Older log lines did not keep the read-back updated_at: the account must not have
+        # changed after we recorded our own write.
+        problems.append(f"account changed after our write of suggestion "
+                        f"{(ours.suggestion or 0) + 1} (updated_at {live.updated_at} is after "
+                        f"{ours.at}): re-propose")
+    ev = unit.proposal.record.evidence
+    if (live.lifetime_revenue, live.outstanding_ar) != (ev.lifetime_revenue, ev.outstanding_ar):
+        problems.append(f"revenue/AR changed since approval (now ${live.lifetime_revenue:,} / "
+                        f"${live.outstanding_ar:,}): re-propose")
+    return problems
+
+
 def check_unit(crm: Crm, unit: Unit, memory: Memory) -> Check:
     c = Check()
     r = unit.proposal.record
@@ -211,12 +264,7 @@ def check_unit(crm: Crm, unit: Unit, memory: Memory) -> Check:
         if not create_pending and targets and _same_values(live, targets):
             c.already_done = True  # e.g. the write went through but the reply was lost
             return c
-        if account_fingerprint(live) != unit.approval.fingerprint:
-            c.problems.append("parent, address or status changed since approval: re-propose")
-        if unit.approval.seen_updated_at and live.updated_at != unit.approval.seen_updated_at:
-            c.problems.append(f"account changed since approval (updated_at "
-                              f"{unit.approval.seen_updated_at} -> {live.updated_at}): "
-                              "re-propose")
+        c.problems += _changed_since_approval(live, unit, memory)
         # Re-run the CHOW rule live, unless a split is already half done (it must be finished).
         if r.tag in (Tag.REPARENT, Tag.CHOW_SPLIT) and unit.created_id is None:
             bell = next(w.fields["parent_id"] for w in r.writes if "parent_id" in w.fields)
@@ -264,14 +312,14 @@ def _with_note(fields: dict[str, str], old_note: str) -> dict[str, str]:
 
 
 def _event(unit: Unit, kind: str, fingerprint: dict[str, str], detail: str = "",
-           created: str | None = None) -> Event:
+           created: str | None = None, updated_at: str | None = None) -> Event:
     a = unit.approval
     return Event.model_validate({
         "at": datetime.now(UTC).isoformat(timespec="seconds"), "event": kind,
         "proposal_id": a.proposal_id, "account_id": a.account_id,
         "facility_name": a.facility_name, "account_name": a.account_name, "tag": a.tag,
         "suggestion": a.suggestion, "fingerprint": fingerprint, "detail": detail,
-        "created_account_id": created})
+        "created_account_id": created, "seen_updated_at": updated_at})
 
 
 def apply_unit(crm: Crm, unit: Unit, check: Check, memory: Memory, log: Path) -> list[str]:
@@ -305,11 +353,13 @@ def apply_unit(crm: Crm, unit: Unit, check: Check, memory: Memory, log: Path) ->
     lines, ok = readback(crm, check, sent)
     if not ok:
         raise ReadbackError("read back did not match the approved writes", lines)
+    updated_at = None
     if r.account_id is not None:
-        fp = account_fingerprint(crm.get(r.account_id))
+        after = crm.get(r.account_id)
+        fp, updated_at = account_fingerprint(after), after.updated_at
     else:
         fp = create_fingerprint(unit.proposal)
-    append(_event(unit, "applied", fp, "read back OK", new_id), log)
+    append(_event(unit, "applied", fp, "read back OK", new_id, updated_at), log)
     return lines
 
 
@@ -408,8 +458,9 @@ def _run(crm: Crm, log: Path, confirm: bool, limit: int | None, out: list[str],
                 out.append(f"  SKIPPED {u.label}: " + "; ".join(c.problems))
                 continue
             if c.already_done:
-                fp = account_fingerprint(next(iter(c.before.values())))
-                append(_event(u, "applied", fp, "already in the CRM; nothing sent"), log)
+                live = next(iter(c.before.values()))
+                append(_event(u, "applied", account_fingerprint(live),
+                              "already in the CRM; nothing sent", updated_at=live.updated_at), log)
                 out.append(f"  {u.label}: already in the CRM, recorded as applied")
                 continue
             try:
