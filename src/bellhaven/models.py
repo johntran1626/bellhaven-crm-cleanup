@@ -78,6 +78,7 @@ class Tag(StrEnum):
     NO_CHANGE = "NO_CHANGE"
     NAME_ONLY_LOOKALIKE = "NAME_ONLY_LOOKALIKE"
     REPARENT = "REPARENT"
+    RENAME = "RENAME"
     CHOW_SPLIT = "CHOW_SPLIT"
     CREATE = "CREATE"
     MARK_DUPLICATE = "MARK_DUPLICATE"
@@ -91,6 +92,7 @@ VERDICT_OF: dict[Tag, Verdict] = {
     Tag.NO_CHANGE: Verdict.OK,
     Tag.NAME_ONLY_LOOKALIKE: Verdict.OK,
     Tag.REPARENT: Verdict.FIX,
+    Tag.RENAME: Verdict.FIX,
     Tag.CHOW_SPLIT: Verdict.FIX,
     Tag.CREATE: Verdict.FIX,
     Tag.MARK_DUPLICATE: Verdict.FIX,

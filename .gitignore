@@ -12,3 +12,7 @@ study/
 # Pipeline run folders (live downloads, proposals)
 data/runs/
 data/.apply.lock
+data/daily.log
+
+# Personal Claude instructions
+CLAUDE.local.md

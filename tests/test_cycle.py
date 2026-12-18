@@ -47,9 +47,9 @@ def test_full_cycle_propose_approve_apply_propose_again(tmp_path: Path) -> None:
 
     review_facilities = {p.record.facility_name for p in needs_a_decision(accts, log)
                          if p.record.verdict is Verdict.REVIEW and p.record.facility_name}
-    assert approve_everything(accts, log) == (16, 4)  # today's data: 16 FIX, 4 REVIEW
+    assert approve_everything(accts, log) == (23, 4)  # today's data: 23 FIX (7 RENAME), 4 REVIEW
     written, text = go(crm, log)
-    assert written == 20, text
+    assert written == 27, text
     assert "SKIPPED" not in text and "FAILED" not in text and "✗" not in text
 
     # Propose again on the corrected CRM: nothing is left to decide.
@@ -59,21 +59,29 @@ def test_full_cycle_propose_approve_apply_propose_again(tmp_path: Path) -> None:
 
     # The end state, facility by facility (35 on the website):
     #  - NO_CHANGE: already correct (including the 3 created and the 2 new CHOW accounts);
-    #  - applied REPARENT that "would now be NO_CHANGE" (decided accounts are not re-proposed);
+    #  - applied REPARENT or RENAME that "would now be NO_CHANGE" (decided accounts are not
+    #    re-proposed);
     #  - REVIEW items stay flagged Needs Review for a human (e.g. Union Square).
-    # NO_CHANGE accounts keep their CRM name, by decision, so names are not compared.
     result = Classifier(after, load_contacts(), load_facilities(), Memory.load(log)).run()
     no_change = {r.facility_name for r in result.records if r.tag.value == "NO_CHANGE"}
     decided = result.already_decided
     reparented = [d for d in decided if "applied REPARENT; would now be NO_CHANGE" in d]
-    still_review = [d for d in decided if d not in reparented]
-    assert len(reparented) == 4 and len(still_review) == 4
+    renamed = [d for d in decided if "applied RENAME; would now be NO_CHANGE" in d]
+    still_review = [d for d in decided if d not in reparented + renamed]
+    assert len(reparented) == 4 and len(renamed) == 7 and len(still_review) == 4
     assert all(d.split("applied ")[1].split(";")[0] == d.split("would now be ")[1]
                for d in still_review)  # the REVIEW items: same question, still for a human
-    assert len(no_change) + len(reparented) + len(review_facilities) == len(load_facilities())
+    assert (len(no_change) + len(reparented) + len(renamed) + len(review_facilities)
+            == len(load_facilities()))
     assert not no_change & review_facilities
     assert len(result.history) == 9  # 7 duplicates + 2 old CHOW accounts, left out
     assert {r.tag.value for r in result.records} == {"NO_CHANGE"}
+    # Every account matched to the website now carries the website name (RENAME, REPARENT).
+    by_id = {a.account_id: a for a in after}
+    assert all(by_id[r.account_id or ""].name == r.facility_name for r in result.records)
+    for d in reparented + renamed:
+        acct = by_id[d.split("(")[-1].split(")")[0]]
+        assert acct.name in {f.name for f in load_facilities()}, acct.name
 
     # A second apply finds nothing to do and writes nothing.
     calls = len(crm.writes())

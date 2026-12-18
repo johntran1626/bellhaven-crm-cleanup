@@ -808,6 +808,66 @@
           "suggested_writes": []
         }
       ]
+    },
+    {
+      "id": "21-outdated-name-rename",
+      "category": "Under Bellhaven, outdated CRM name -> RENAME (name only)",
+      "rule": "DECISIONS.md s.7 (Close the Loop): a strong match already under Bellhaven whose CRM name differs from the website name gets RENAME: name -> website name, plus a dated note with the old name. Nothing else changes.",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-chagrin-falls",
+          "account_id": "001RJU1X4NBWC1Q0G7",
+          "tag": "RENAME",
+          "verdict": "FIX",
+          "reason": "Riverbend Manor Care Center is already under Bellhaven at the website's address, but its CRM name is outdated, so only the name changes to Bellhaven of Chagrin Falls.",
+          "reason_must_mention": ["Riverbend Manor Care Center", "Bellhaven of Chagrin Falls", "only the name"],
+          "evidence": {
+            "agreed": ["street", "city", "state", "zip"],
+            "differed": ["name", "phone"],
+            "must_mention": ["150 River St"],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [
+            {
+              "action": "update",
+              "account_id": "001RJU1X4NBWC1Q0G7",
+              "fields": {"name": "Bellhaven of Chagrin Falls"},
+              "absent": ["parent_id", "status", "phone", "care_type", "chow_current_account",
+                         "duplicate_of_account"]
+            }
+          ],
+          "suggested_writes": []
+        }
+      ]
+    },
+    {
+      "id": "22-name-already-matches",
+      "category": "Under Bellhaven, CRM name equals the website name -> NO_CHANGE (no rename)",
+      "rule": "DECISIONS.md s.7 (Close the Loop): RENAME only when the CRM name differs from the website name",
+      "overrides": {},
+      "no_record": [],
+      "expected": [
+        {
+          "facility": "bellhaven-of-kalamazoo",
+          "account_id": "001NSHWKQD0YJLPQ20",
+          "tag": "NO_CHANGE",
+          "verdict": "OK",
+          "reason": "Bellhaven of Kalamazoo is already under Bellhaven and its CRM name is exactly the website name, so nothing changes.",
+          "reason_must_mention": ["nothing to change"],
+          "evidence": {
+            "agreed": ["name", "street", "city", "state", "zip", "phone"],
+            "differed": [],
+            "must_mention": [],
+            "lifetime_revenue": 0,
+            "outstanding_ar": 0
+          },
+          "writes": [],
+          "suggested_writes": []
+        }
+      ]
     }
   ]
 }

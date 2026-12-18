@@ -50,7 +50,8 @@ from bellhaven.propose import proposal_id
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = ROOT / "data" / ".apply.lock"
-TAG_ORDER = {Tag.CHOW_SPLIT: 0, Tag.CREATE: 1, Tag.REPARENT: 2, Tag.MARK_DUPLICATE: 3}
+TAG_ORDER = {Tag.CHOW_SPLIT: 0, Tag.CREATE: 1, Tag.REPARENT: 2, Tag.MARK_DUPLICATE: 3,
+             Tag.RENAME: 4}
 
 
 class CrmError(Exception):

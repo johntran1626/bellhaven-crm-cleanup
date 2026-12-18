@@ -367,7 +367,18 @@ class Classifier:
                       also_differed=(warn,) if warn else ())
         old_parent = a.parent_name or "no parent"
         owner = f"the CRM parent is {a.parent_name}" if a.parent_name else "the CRM has no parent"
-        if action == "NO_CHANGE":
+        if action == "NO_CHANGE" and a.name != f.name:
+            # Outdated name: already under Bellhaven, so only the name changes (DECISIONS.md s.7).
+            self._add(_record(
+                Tag.RENAME, f, a,
+                f"Already under Bellhaven and on the website, but the CRM name '{a.name}' "
+                f"differs from the website name '{f.name}', so only the name changes.",
+                ev, writes=(Write(action="update", account_id=a.account_id, fields={
+                    "name": f.name,
+                    "note": f"Renamed to the Bellhaven website name '{f.name}' "
+                            f"({f.street}, {f.city}, {f.state}). Previous name: '{a.name}'.",
+                }),)))
+        elif action == "NO_CHANGE":
             self._add(_record(
                 Tag.NO_CHANGE, f, a,
                 "Already under Bellhaven and on the website; nothing to change.", ev))

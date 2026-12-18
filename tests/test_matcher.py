@@ -171,7 +171,7 @@ def test_propose_writes_proposals_json_into_the_run_folder(tmp_path: Path) -> No
     saved = json.loads((run / "proposals.json").read_text())
     assert saved == json.loads(json.dumps(out))
     assert len(saved["proposals"]) == 46 and saved["unresolved"] == []
-    assert saved["summary"]["NO_CHANGE"] == 25 and saved["summary"]["verdict FIX"] == 16
+    assert saved["summary"]["NO_CHANGE"] == 18 and saved["summary"]["verdict FIX"] == 23
 
 
 # ---------- rejected WEAK_MATCH -> CREATE (Close the Loop rule, DECISIONS.md s.3) ----------

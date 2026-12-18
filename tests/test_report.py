@@ -47,7 +47,7 @@ def test_full_cycle_report_passes_with_counts_writes_and_zero_new_proposals(
     assert "accounts                      121 -> 126" in text
     assert "under Bellhaven and Active     29 -> 34" in text
     assert "status Needs Review             0 -> 4" in text
-    assert "22 account(s) changed or created" in text  # 17 updated + 5 created
+    assert "29 account(s) changed or created" in text  # 24 updated (7 RENAME) + 5 created
     assert "parent_id: Harborview Care Group (Parent Account) (001FJZYHR7MLFMNPLL) -> " \
            "Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)" in text
     assert "NO APPROVAL" not in text

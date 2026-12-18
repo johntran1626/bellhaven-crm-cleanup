@@ -1,0 +1,16 @@
+# Bellhaven CRM cleanup: daily check (install with `crontab deploy/crontab.txt`, after
+# replacing REPO with the absolute path of this repository).
+#
+# Every day at 06:00 it runs `make daily` = `make fetch` + `make propose`:
+#   - downloads the Bellhaven website and the CRM into data/runs/<time>/ (reads only);
+#   - classifies them, so any new or changed facility shows up as a proposal.
+# It never writes to the CRM.
+#
+# Why `make apply` is NOT scheduled: every CRM write needs a person's approval in the review
+# app (`make review`). The decision log means already-decided items are never proposed again,
+# so a person only sees what is new: they review, then run `make apply` themselves.
+#
+# Output goes to data/daily.log (gitignored). A failed fetch stops the job before propose.
+
+REPO="/path/to/clipboard-take-home"
+0 6 * * * cd "$REPO" && /usr/bin/make daily >> data/daily.log 2>&1

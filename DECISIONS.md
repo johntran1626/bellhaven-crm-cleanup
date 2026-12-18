@@ -16,7 +16,7 @@ Every account we look at gets exactly **one tag**, and each tag has exactly **on
 | Verdict | Tags | What happens |
 |---|---|---|
 | **OK** | NO_CHANGE, NAME_ONLY_LOOKALIKE | Nothing is written. |
-| **FIX** | REPARENT, CHOW_SPLIT, CREATE, MARK_DUPLICATE | The writes happen **only after a human approves them**. |
+| **FIX** | REPARENT, RENAME, CHOW_SPLIT, CREATE, MARK_DUPLICATE | The writes happen **only after a human approves them**. |
 | **REVIEW** | WEAK_MATCH, POSSIBLY_SOLD, NOT_ON_WEBSITE, DUPLICATE_WITH_AR | Nothing is written unless a human approves a suggested write. A REVIEW item may have no suggestion. |
 
 If a case fits no verdict, the code doesn't invent one. It lists the case as **UNRESOLVED** for
@@ -67,7 +67,8 @@ a human to decide.
 2. **Two or more strong matches = duplicates.** Keep one. Each of the others is MARK_DUPLICATE,
    except a retired copy with AR > 0, which is REVIEW / DUPLICATE_WITH_AR.
 3. **The single or kept account:**
-   - owner is Bellhaven → NO_CHANGE (the CHOW rule doesn't apply)
+   - owner is Bellhaven → NO_CHANGE, or RENAME if the CRM name differs from the website name
+     (section 7; the CHOW rule doesn't apply)
    - owner is someone else or empty → CHOW check (below)
 4. **Bellhaven accounts in the CRM that aren't on the website:**
    - another company has an account at the same address → REVIEW / POSSIBLY_SOLD
@@ -105,8 +106,13 @@ a human to decide.
 
 ## 7. Other write rules
 
-- REPARENT also changes the account's name to the website's name. **NO_CHANGE accounts are not
-  renamed**, even when the CRM name is old (e.g. "Riverbend Manor Care Center").
+- REPARENT also changes the account's name to the website's name.
+- **RENAME** (FIX; added in Close the Loop, 2026-12-18): a strong match that is already under
+  Bellhaven, but whose CRM name differs from the website name, gets its name changed to the website
+  name, plus a dated note with the old name. Nothing else changes. Example: "Riverbend Manor Care
+  Center" becomes "Bellhaven of Chagrin Falls". An account whose name already matches stays
+  NO_CHANGE. The names are compared exactly, so spelling variants ("Rehab and" vs
+  "Rehabilitation &") are renamed too.
 - **New accounts** (CHOW_SPLIT and CREATE) use the website's name, street, city, state, zip,
   **phone** and **care type** (mapped as in section 10), status Active, and a note.
 - **Every REVIEW item gets a suggested write:** status → Needs Review, plus a note. It is applied

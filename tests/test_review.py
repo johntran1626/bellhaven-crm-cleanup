@@ -62,14 +62,14 @@ def folder_hash(folder: Path) -> str:
 
 def test_sections_are_fix_then_review_then_collapsed_ok(run: Path, log: Path) -> None:
     page = render_page(load_state(run, log))
-    fix, rev, ok = page.index("<h2>FIX (16)"), page.index("<h2>REVIEW (4)"), page.index("OK (26)")
+    fix, rev, ok = page.index("<h2>FIX (23)"), page.index("<h2>REVIEW (4)"), page.index("OK (19)")
     assert fix < rev < ok
-    assert "<details><summary>OK (26)" in page  # collapsed: no 'open' attribute
+    assert "<details><summary>OK (19)" in page  # collapsed: no 'open' attribute
 
 
 def test_counter_starts_at_zero_of_twenty(run: Path, log: Path) -> None:
-    assert counts(load_state(run, log)) == (0, 20)
-    assert "Decided: 0</b> · <b>Undecided: 20" in render_page(load_state(run, log))
+    assert counts(load_state(run, log)) == (0, 27)
+    assert "Decided: 0</b> · <b>Undecided: 27" in render_page(load_state(run, log))
 
 
 def test_writes_show_before_and_after(run: Path, log: Path) -> None:
@@ -96,7 +96,7 @@ def test_approve_writes_one_line_and_updates_the_counter(run: Path, log: Path) -
     assert msg.startswith("Saved: approved REPARENT")
     assert len(log.read_text().splitlines()) == 1
     state = load_state(run, log)
-    assert counts(state) == (1, 19)
+    assert counts(state) == (1, 26)
     lima = item_html(render_page(state), pid(state, LIMA))
     assert "badge ok'>Approved" in lima and "Approve all writes" not in lima
     assert folder_hash(run) == before  # the run folder (CRM copy) is untouched
@@ -117,7 +117,7 @@ def test_reject_and_review_suggestions(run: Path, log: Path) -> None:
                           "reason": "name is <wrong>"}).startswith("Saved")
     page = item_html(render_page(load_state(run, log)), zanesville)
     assert "badge rej'>Rejected: name is &lt;wrong&gt;" in page
-    assert counts(load_state(run, log)) == (2, 18)
+    assert counts(load_state(run, log)) == (2, 25)
 
 
 def test_refused_decisions_save_nothing(run: Path, log: Path) -> None:
@@ -137,12 +137,12 @@ def test_clicking_through_the_real_server(run: Path, log: Path) -> None:
     base = f"http://127.0.0.1:{server.server_address[1]}"
     try:
         with urllib.request.urlopen(base + "/") as resp:
-            assert "Undecided: 20" in resp.read().decode()
+            assert "Undecided: 27" in resp.read().decode()
         form = urllib.parse.urlencode({"proposal_id": pid(load_state(run, log), LIMA),
                                        "decision": "approved"}).encode()
         with urllib.request.urlopen(base + "/decide", data=form) as resp:  # follows the 303
             page = resp.read().decode()
-        assert "Saved: approved REPARENT" in page and "Undecided: 19" in page
+        assert "Saved: approved REPARENT" in page and "Undecided: 26" in page
     finally:
         server.shutdown()
     assert len(log.read_text().splitlines()) == 1
@@ -161,7 +161,7 @@ def test_a_batch_shows_only_its_tag_and_deciding_still_works(run: Path, log: Pat
     shown = [p for p in state.proposals if f"id='{p.proposal_id}'" in page]
     assert len(shown) == 4 and {p.record.tag.value for p in shown} == {"REPARENT"}
     assert "<h2>REVIEW" not in page and "OK (" not in page
-    assert "Decided: 0" in page and "of 20 FIX and REVIEW items" in page  # counter: all items
+    assert "Decided: 0" in page and "of 27 FIX and REVIEW items" in page  # counter: all items
     assert decide(state, {"proposal_id": pid(state, LIMA), "decision": "approved"}).startswith(
         "Saved")
     assert "4 item(s), 3 undecided in this batch" in render_page(load_state(run, log),

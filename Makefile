@@ -1,7 +1,7 @@
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: install check typecheck lint test eval dryrun fetch propose decisions review apply report
+.PHONY: install check typecheck lint test eval dryrun fetch propose decisions review apply report daily
 
 install:
 	python3.12 -m venv $(VENV)
@@ -29,6 +29,12 @@ dryrun:
 # Step 1: download the live website and CRM into data/runs/<time>/. Reads only.
 fetch:
 	ALLOW_FEWER=$(ALLOW_FEWER) $(BIN)/python -m bellhaven.fetch
+
+# Scheduled job (deploy/crontab.txt): fetch + propose. Reads the CRM, never writes to it.
+# New proposals wait in the review app; `make apply` stays manual because writes need approval.
+daily:
+	$(MAKE) fetch
+	$(MAKE) propose
 
 # Step 2: classify a run folder (latest, or RUN=data/runs/<folder>) into proposals.json.
 propose:
