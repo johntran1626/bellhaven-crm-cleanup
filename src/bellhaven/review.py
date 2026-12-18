@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import parse_qs, quote, urlparse
 
-from bellhaven.decisions import DECISIONS, DecisionError, Memory, record_decision
+from bellhaven.decisions import DECISIONS, REASON_MAX, DecisionError, Memory, record_decision
 from bellhaven.models import NEW_ACCOUNT_REF, CrmAccount, Proposal, Verdict, Write
 from bellhaven.propose import latest_run
 from bellhaven.snapshot import load_accounts
@@ -56,6 +56,7 @@ def load_state(run: Path, log: Path = DECISIONS) -> State:
 @dataclass
 class Status:
     rejected: bool
+    reason: str
     approved: set[int | None]  # None = all writes (FIX); n = suggestion n (REVIEW)
 
     @property
@@ -66,7 +67,8 @@ class Status:
 def status_of(state: State, p: Proposal) -> Status:
     events = [e for e in state.memory.for_proposal(p.proposal_id)
               if e.event in ("approved", "rejected")]
-    return Status(rejected=any(e.event == "rejected" for e in events),
+    reasons = [e.reason for e in events if e.event == "rejected"]
+    return Status(rejected=bool(reasons), reason=reasons[0] if reasons else "",
                   approved={e.suggestion for e in events if e.event == "approved"})
 
 
@@ -98,7 +100,7 @@ def decide(state: State, form: dict[str, str]) -> str:
     account = state.accounts.get(r.account_id) if r.account_id else None
     try:
         record_decision(proposal, decision, account, suggestion=suggestion,
-                        detail="review app", path=state.log)
+                        detail="review app", reason=form.get("reason", ""), path=state.log)
     except DecisionError as e:
         return f"Not saved: {e}"
     what = r.facility_name or r.account_name or r.account_id
@@ -153,6 +155,9 @@ def _button(p: Proposal, decision: str, label: str, suggestion: int | None = Non
     extra = "" if suggestion is None else f"<input type='hidden' name='suggestion' " \
                                           f"value='{suggestion}'>"
     cls = "approve" if decision == "approved" else "reject"
+    if decision == "rejected":  # a rejection needs a short reason
+        extra += (f"<input type='text' name='reason' required maxlength='{REASON_MAX}' "
+                  "placeholder='Reason for rejecting (required)' class='reason-in'>")
     return (f"<form method='post' action='/decide' class='inline'>"
             f"<input type='hidden' name='proposal_id' value='{_e(p.proposal_id)}'>"
             f"<input type='hidden' name='decision' value='{decision}'>{extra}"
@@ -170,7 +175,7 @@ def _item(state: State, p: Proposal) -> str:
     if r.verdict is Verdict.OK:
         badge = ""
     elif st.rejected:
-        badge = "<span class='badge rej'>Rejected</span>"
+        badge = f"<span class='badge rej'>Rejected: {_e(st.reason)}</span>"
     elif None in st.approved:
         badge = "<span class='badge ok'>Approved</span>"
     elif st.approved:
@@ -245,6 +250,7 @@ th{background:#f9fafb}tr.chg td:last-child{background:#ecfdf5}
 .sugg{border:1px dashed #d1d5db;border-radius:6px;padding:6px 10px;margin:6px 0}
 .sn{font-weight:600}.note{color:#9a3412;margin:4px 0}
 .actions{margin-top:8px}.inline{display:inline}
+.reason-in{width:280px;padding:4px 6px;margin-right:6px;font-size:13px}
 button{padding:5px 12px;margin-right:6px;border-radius:5px;border:1px solid #999;
 cursor:pointer;font-size:13px}
 button.approve{background:#16a34a;color:#fff;border-color:#15803d}

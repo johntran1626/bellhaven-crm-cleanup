@@ -11,6 +11,7 @@ from bellhaven.apply import LOCK, ApplyError, run
 from bellhaven.decisions import Memory, pending_approvals, record_decision
 from bellhaven.matcher import Classifier
 from bellhaven.models import CrmAccount, Proposal
+from bellhaven.normalize import norm_street
 from bellhaven.propose import to_proposals
 from bellhaven.snapshot import load_accounts, load_contacts, load_facilities
 
@@ -18,6 +19,7 @@ BELL = "0015QAPLGS3FVYEEEM"
 LIMA = "001LGFPBJY4N9MB6KL"
 ZANESVILLE = "001H1JMVZWP46D5VUF"
 TIFFIN = "001U6RW32TY0WSXZZB"
+MARIETTA = "001A34WFSUYHCRBLFT"
 SANDUSKY = "001SXSF4ELF0Z2LGDM"
 KETTERING = "001WR41PYNWXCAE2X4"
 KETTERING_DUP = "0016KTS1UAWBRXS09J"
@@ -296,3 +298,33 @@ def test_after_applying_the_next_proposal_run_does_not_repeat_it(tmp_path: Path)
     again = proposals(list(crm.accounts.values()), Memory.load(log))
     touched = [p for p in again if p.record.account_id in (LIMA, SANDUSKY)]
     assert all(not p.record.writes and not p.record.suggested_writes for p in touched)
+
+
+def test_the_apply_report_lists_rejections_with_reasons(tmp_path: Path) -> None:
+    log, accts = tmp_path / "d.jsonl", load_accounts()
+    p = next(p for p in proposals(accts) if p.record.account_id == ZANESVILLE)
+    acct = next(a for a in accts if a.account_id == ZANESVILLE)
+    record_decision(p, "rejected", acct, reason="checking with sales first", path=log)
+    crm = FakeCrm(accts)
+    n, text = go(crm, log)
+    assert n == 0 and crm.writes() == []
+    assert "Nothing approved" in text and "rejected: 1" in text
+    assert "REPARENT         Bellhaven of Zanesville: checking with sales first" in text
+
+
+@pytest.mark.parametrize("account_id", [TIFFIN, MARIETTA])
+def test_real_chow_splits_pass_the_create_guard(tmp_path: Path, account_id: str) -> None:
+    """The two real CHOW splits in today's data: the old account sits at the address, under
+    its old owner, and must not block the create. One new Bellhaven account each."""
+    log, accts = tmp_path / "d.jsonl", load_accounts()
+    approve(log, accts, account_id)
+    crm = FakeCrm(accts)
+    _, plan = go(crm, log, confirm=False)
+    assert "CHOW_SPLIT" in plan and ": ready" in plan and "BLOCKED" not in plan
+    assert go(crm, log)[0] == 1
+    old = crm.accounts[account_id]
+    new = crm.accounts[old.chow_current_account]
+    assert new.parent_id == BELL and new.created_by_candidate
+    assert old.parent_id != BELL and old.status == "Active"
+    assert (norm_street(new.billing_street), new.billing_zip[:5]) == (
+        norm_street(old.billing_street), old.billing_zip[:5])  # same address, by design

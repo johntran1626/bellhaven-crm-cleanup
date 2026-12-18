@@ -32,6 +32,7 @@ from bellhaven.models import CrmAccount, Proposal, ScrapedFacility, Tag, Verdict
 
 ROOT = Path(__file__).resolve().parents[2]
 DECISIONS = ROOT / "data" / "decisions.jsonl"
+REASON_MAX = 200  # a rejection reason is one short line
 
 EventKind = Literal["approved", "rejected", "applied", "partial", "failed"]
 FINGERPRINT_FIELDS = ("parent_id", "billing_street", "billing_city", "billing_state",
@@ -58,6 +59,7 @@ class Event(BaseModel):
     detail: str = ""
     created_account_id: str | None = None  # set on 'applied'/'partial' when a create ran
     seen_updated_at: str | None = None  # the account's updated_at when it was approved
+    reason: str = ""  # required on 'rejected': the human's short reason
 
 
 def account_fingerprint(a: CrmAccount) -> dict[str, str]:
@@ -143,7 +145,7 @@ def _conflicts(p: Proposal, a: int, b: int) -> bool:
 
 def record_decision(proposal: Proposal, decision: Literal["approved", "rejected"],
                     account: CrmAccount | None, *, suggestion: int | None = None,
-                    detail: str = "", path: Path = DECISIONS) -> Event:
+                    detail: str = "", reason: str = "", path: Path = DECISIONS) -> Event:
     """Record one human decision, after checking it is allowed. Writes nothing to the CRM."""
     r = proposal.record
     if r.verdict is Verdict.OK:
@@ -154,6 +156,11 @@ def record_decision(proposal: Proposal, decision: Literal["approved", "rejected"
         raise DecisionError("account does not belong to this proposal")
     if decision == "rejected" and suggestion is not None:
         raise DecisionError("reject the whole proposal, not one suggestion")
+    reason = " ".join(reason.split())  # one line, no stray spaces
+    if decision == "rejected" and not reason:
+        raise DecisionError("a rejection needs a short reason")
+    if len(reason) > REASON_MAX:
+        raise DecisionError(f"keep the reason short (at most {REASON_MAX} characters)")
     if decision == "approved":
         if r.verdict is Verdict.FIX and suggestion is not None:
             raise DecisionError("FIX proposals are approved as a whole (all their writes)")
@@ -183,7 +190,7 @@ def record_decision(proposal: Proposal, decision: Literal["approved", "rejected"
         facility_name=r.facility_name, account_name=r.account_name, tag=r.tag,
         suggestion=suggestion, fingerprint=fingerprint,
         proposal=proposal if decision == "approved" else None, detail=detail,
-        seen_updated_at=account.updated_at if account else None,
+        seen_updated_at=account.updated_at if account else None, reason=reason,
     ), path)
 
 
@@ -199,6 +206,16 @@ def display_name(e: Event) -> str:
     return f"{name or e.account_id}{which}"
 
 
+def rejected_lines(memory: Memory) -> list[str]:
+    """Every rejected item with its reason, for make decisions and the apply report."""
+    rejected = [e for e in memory.events if e.event == "rejected"]
+    lines = [f"  rejected: {len(rejected)}"]
+    for e in rejected:
+        lines.append(f"    {e.tag.value:<16} {display_name(e)}: "
+                     f"{e.reason or '(no reason recorded)'}")
+    return lines
+
+
 def pending_approvals(memory: Memory) -> list[Event]:
     """Approvals with no 'applied' event yet for the same proposal and suggestion."""
     done = {(e.proposal_id, e.suggestion) for e in memory.events if e.event == "applied"}
@@ -207,7 +224,7 @@ def pending_approvals(memory: Memory) -> list[Event]:
 
 
 def main() -> int:
-    memory = Memory.load()
+    memory = Memory.load(DECISIONS)
     print(f"Decision file: {DECISIONS.relative_to(ROOT)} ({len(memory.events)} events)")
     for kind, n in sorted(Counter(e.event for e in memory.events).items()):
         print(f"  {kind:<10} {n}")
@@ -215,6 +232,7 @@ def main() -> int:
     print(f"  approved, not yet applied: {len(pending)}")
     for e in pending:
         print(f"    {e.tag.value:<16} {display_name(e)}  (proposal {e.proposal_id})")
+    print("\n".join(rejected_lines(memory)))
     return 0
 
 

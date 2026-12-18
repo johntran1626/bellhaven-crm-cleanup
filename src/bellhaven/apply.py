@@ -38,6 +38,7 @@ from bellhaven.decisions import (
     create_fingerprint,
     display_name,
     pending_approvals,
+    rejected_lines,
 )
 from bellhaven.fetch import FetchError, load_config
 from bellhaven.models import NEW_ACCOUNT_REF, CrmAccount, Proposal, Tag, Write
@@ -372,7 +373,17 @@ def _plan_lines(unit: Unit, check: Check, memory: Memory) -> list[str]:
 
 def run(crm: Crm, log: Path, confirm: bool, limit: int | None, out: list[str],
         lock_path: Path = LOCK) -> int:
-    """Returns the number of items written. Appends report lines to `out`."""
+    """Returns the number of items written. Appends report lines to `out`, ending with every
+    rejected item and its reason."""
+    try:
+        return _run(crm, log, confirm, limit, out, lock_path)
+    finally:
+        out += ["", "Rejected by a human (never written):",
+                *rejected_lines(Memory.load(log))]
+
+
+def _run(crm: Crm, log: Path, confirm: bool, limit: int | None, out: list[str],
+         lock_path: Path) -> int:
     memory = Memory.load(log)
     units = pending_units(memory)
     if not units:

@@ -66,7 +66,7 @@ def creates(result: DryRun) -> list[str]:
 
 def test_a_rejected_proposal_is_not_proposed_again(tmp_path: Path) -> None:
     log = tmp_path / "decisions.jsonl"
-    record_decision(proposal_for(LIMA), "rejected", account(LIMA), path=log)
+    record_decision(proposal_for(LIMA), "rejected", account(LIMA), reason="test", path=log)
     result = classify(memory=Memory.load(log))
     assert tags_for(result, LIMA) == []
     assert any(LIMA in d for d in result.already_decided)
@@ -83,7 +83,7 @@ def test_a_rejected_proposal_is_not_proposed_again(tmp_path: Path) -> None:
 def test_parent_address_or_status_change_reopens(tmp_path: Path,
                                                  change: dict[str, object]) -> None:
     log = tmp_path / "decisions.jsonl"
-    record_decision(proposal_for(LIMA), "rejected", account(LIMA), path=log)
+    record_decision(proposal_for(LIMA), "rejected", account(LIMA), reason="test", path=log)
     result = classify(accounts(**{LIMA: change}), Memory.load(log))
     assert result.already_decided == []
     assert tags_for(result, LIMA) or any(  # it is back: proposed or unresolved again
@@ -93,7 +93,7 @@ def test_parent_address_or_status_change_reopens(tmp_path: Path,
 
 def test_a_money_change_does_not_reopen(tmp_path: Path) -> None:
     log = tmp_path / "decisions.jsonl"
-    record_decision(proposal_for(LIMA), "rejected", account(LIMA), path=log)
+    record_decision(proposal_for(LIMA), "rejected", account(LIMA), reason="test", path=log)
     result = classify(accounts(**{LIMA: {"outstanding_ar": 9_999}}), Memory.load(log))
     assert tags_for(result, LIMA) == []
 
@@ -102,7 +102,7 @@ def test_a_decided_create_is_not_proposed_again_until_the_website_address_change
         tmp_path: Path) -> None:
     log = tmp_path / "decisions.jsonl"
     record_decision(proposal_for(None, facility="Bellhaven of Batavia"), "rejected", None,
-                    path=log)
+                    reason="test", path=log)
     assert "Bellhaven of Batavia" not in creates(classify(memory=Memory.load(log)))
     moved = [f.model_copy(update={"street": "2010 Hospital Dr"})
              if f.slug == "bellhaven-of-batavia" else f for f in load_facilities()]
@@ -214,9 +214,10 @@ def test_decisions_are_final(tmp_path: Path) -> None:
     with pytest.raises(DecisionError, match="already approved"):
         record_decision(proposal_for(LIMA), "approved", account(LIMA), path=log)
     with pytest.raises(DecisionError, match="cannot be rejected"):
-        record_decision(proposal_for(LIMA), "rejected", account(LIMA), path=log)
+        record_decision(proposal_for(LIMA), "rejected", account(LIMA), reason="test", path=log)
     zanesville = "001H1JMVZWP46D5VUF"
-    record_decision(proposal_for(zanesville), "rejected", account(zanesville), path=log)
+    record_decision(proposal_for(zanesville), "rejected", account(zanesville), reason="test",
+                    path=log)
     with pytest.raises(DecisionError, match="already rejected"):
         record_decision(proposal_for(zanesville), "approved", account(zanesville), path=log)
 
@@ -232,3 +233,37 @@ def test_the_file_is_append_only_and_keeps_the_approved_writes(tmp_path: Path) -
     approved = memory.events[0]
     assert approved.proposal == proposal_for(LIMA)  # exact writes kept for the write path
     assert [e.account_id for e in pending_approvals(memory)] == [LIMA, SANDUSKY]
+
+
+def test_a_rejection_needs_a_short_reason(tmp_path: Path) -> None:
+    log = tmp_path / "decisions.jsonl"
+    for blank in ("", "   ", "\n"):
+        with pytest.raises(DecisionError, match="needs a short reason"):
+            record_decision(proposal_for(LIMA), "rejected", account(LIMA), reason=blank,
+                            path=log)
+    with pytest.raises(DecisionError, match="keep the reason short"):
+        record_decision(proposal_for(LIMA), "rejected", account(LIMA), reason="x" * 201,
+                        path=log)
+    assert not log.exists() or log.read_text() == ""
+    e = record_decision(proposal_for(LIMA), "rejected", account(LIMA),
+                        reason="  Lima was  sold\nlast week ", path=log)
+    assert e.reason == "Lima was sold last week"
+    assert Memory.load(log).events[0].reason == "Lima was sold last week"  # saved in the file
+
+
+def test_make_decisions_lists_every_rejection_with_its_reason(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import bellhaven.decisions as d
+    log = tmp_path / "decisions.jsonl"
+    monkeypatch.setattr(d, "DECISIONS", log)
+    monkeypatch.setattr(d, "ROOT", tmp_path)
+    record_decision(proposal_for(LIMA), "rejected", account(LIMA), reason="owner unclear",
+                    path=log)
+    record_decision(proposal_for(SANDUSKY), "rejected", account(SANDUSKY),
+                    reason="call the administrator first", path=log)
+    d.main()
+    text = capsys.readouterr().out
+    assert "rejected: 2" in text
+    assert "Bellhaven Crossings of Lima: owner unclear" in text
+    assert ": call the administrator first" in text and SANDUSKY not in text

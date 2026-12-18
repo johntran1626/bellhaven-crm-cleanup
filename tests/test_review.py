@@ -103,8 +103,12 @@ def test_reject_and_review_suggestions(run: Path, log: Path) -> None:
     assert "Approved suggestion 2" in page and "Approve suggestion 1" in page  # compatible
     state = load_state(run, log)
     zanesville = pid(state, "001H1JMVZWP46D5VUF")
-    assert decide(state, {"proposal_id": zanesville, "decision": "rejected"}).startswith("Saved")
-    assert "badge rej'>Rejected" in item_html(render_page(load_state(run, log)), zanesville)
+    assert decide(state, {"proposal_id": zanesville, "decision": "rejected"}).startswith(
+        "Not saved: a rejection needs a short reason")
+    assert decide(state, {"proposal_id": zanesville, "decision": "rejected",
+                          "reason": "name is <wrong>"}).startswith("Saved")
+    page = item_html(render_page(load_state(run, log)), zanesville)
+    assert "badge rej'>Rejected: name is &lt;wrong&gt;" in page
     assert counts(load_state(run, log)) == (2, 18)
 
 
