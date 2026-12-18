@@ -1,138 +1,72 @@
-# CLAUDE.md — Bellhaven Ownership Matching Assessment
+# CLAUDE.md: Bellhaven CRM cleanup
 
-You are helping me build a production-style CRM cleanup pipeline for the Bellhaven Senior Living assessment.
+Instructions for working on this repository. Start with [README.md](README.md); the rules are in
+[DECISIONS.md](DECISIONS.md) and the risks in [RISKS.md](RISKS.md).
 
-## Core Philosophy (S-C-O-P-E + Close the Loop)
+## The problem
 
-We follow this strict order. Do not skip ahead.
+Long-term care facilities change ownership often. Wrong parent links in the CRM break the sales
+process and contract routing. This project makes the CRM match Bellhaven Senior Living's website:
 
-1. **S – Safety Net**
-2. **C – Contract** (schema + hard business rules)
-3. **O – One Thin Slice** (tiny but realistic golden set)
-4. **P – Pipeline**
-5. **E – Evals**
-6. **Close the Loop** — Actually run, review, approve, and confirm the CRM end state
+1. Scrape Bellhaven's locations (name, address, city, state, zip, phone, care offerings).
+2. Classify every location and related CRM account into a clear outcome (see DECISIONS.md).
+3. Show proposed changes with evidence in a local review app, for a person to approve or reject.
+4. Write only approved changes to the CRM.
+5. Stay idempotent: already-decided items are never proposed again.
+6. The deliverable is a corrected CRM, not a queue of proposals.
 
-I will tell you which phase we are on. Stay on that phase until I explicitly move us forward.
+## Hard business rule: change of ownership (CHOW)
 
----
-
-## Critical Rules About Who Owns What
-
-### Human-owned (I must decide these)
-- Final schema fields and allowed values
-- Meaning of each decision outcome
-- Which real-world situations belong in the golden set
-- Final interpretation of the Change-of-Ownership SOP
-- Final approval or rejection of any CRM write
-
-When we are on these topics, your job is to ask clarifying questions, list options, and challenge my thinking.  
-**Do not invent the final answers or generate golden cases until I have approved the categories.**
-
-### AI-assisted (you can draft freely)
-- Code structure, scraping, matching logic, review UI
-- Writing realistic example data *after* I approve the test categories
-- Refactoring, edge-case handling, idempotency mechanisms
-- Explaining trade-offs
-
-If you are unsure whether something is Human-owned, ask me before generating it.
-
----
-
-## Project Context (do not forget)
-
-**Business problem**  
-Long-term care facilities change ownership frequently. Incorrect parent links break sales process and contract routing.
-
-**What we must produce**
-1. Scraper for Bellhaven locations (name, address, city, state, zip, care offerings)
-2. Matching logic that classifies every location into clear outcomes
-3. Local review app where a human sees proposed changes + evidence and can Approve / Reject
-4. Only approved changes are written to the CRM
-5. Pipeline is **idempotent** — already-decided items are never re-proposed
-6. Final deliverable is a **corrected CRM**, not just a queue of proposals
-
-**Hard Business Rule (non-negotiable)**  
-Change-of-Ownership SOP:
-- If an account has `lifetime_revenue` **AND** `outstanding_ar > 0` →  
-  Do **not** re-parent the old account.  
+- If an account has `lifetime_revenue` **and** `outstanding_ar > 0`: do **not** re-parent it.
   Create a new account under the correct parent and set `chow_current_account` on the old account.
-- Otherwise → re-parent the existing account directly.
+- Otherwise: re-parent the existing account directly.
 
-This rule is a hard constraint, not a confidence or review preference. It must be first-class in the Contract.
+This is a hard constraint, not a confidence signal or review preference. It is re-checked live
+before every write.
 
-**CRM write conventions**
+## CRM write conventions
+
 - `status`: Active | Inactive | Needs Review
-- `note`: free text explanation
-- Duplicates: set `duplicate_of_account` on the losing record + mark it Inactive
+- `note`: free-text explanation; always appended with a date, never replaced
+- Duplicates: set `duplicate_of_account` on the losing record and mark it Inactive
 - There is no merge or delete endpoint
 
-**Final grading reality**  
-A review queue full of unapproved proposals scores the same as doing nothing.  
-We must actually approve good proposals so the CRM ends in a corrected state.
+## Who decides what
 
----
+**Human-owned** (a person decides; Claude may propose options, not final answers):
+- Schema fields and allowed values, and the meaning of each outcome
+- Which real-world situations belong in the golden set (`golden/cases.json`)
+- Interpretation of the change-of-ownership rule, and any new matching rule
+- Approval or rejection of every CRM write
 
-## Key Design Principles
+**AI-assisted** (Claude may draft freely): code structure, scraping, matching logic, the review
+UI, example data for approved categories, refactoring, edge cases, idempotency, trade-off notes.
 
-- Prefer **deterministic matching** first. Use LLMs only for messy normalization or generating human-readable evidence summaries.
-- Default to “Needs Review” when confidence is unclear. Never auto-write borderline matches.
-- Every proposal must carry clear evidence (why we think this match or change is correct).
-- Idempotency is required: the system must remember what has already been decided.
-- The Change-of-Ownership revenue + AR rule is a hard gate, not a soft signal.
+## Design principles
 
----
+- Deterministic matching first. AI only for messy normalization or human-readable summaries.
+- Default to Needs Review when confidence is unclear. Never auto-write borderline matches.
+- Every proposal carries evidence: why this match or change is believed correct.
+- Any code that can write to the CRM goes through an explicit approval step first.
+- Small, testable steps; simple, inspectable code over clever code.
 
-## Working Style
+## Commands
 
-- Prefer small, testable steps.
-- After meaningful changes, remind me to run checks/evals.
-- Any code that can write to the CRM must go through an explicit approval step first.
-- Surface risks and edge cases early.
-- If I try to skip a phase or hand you a Human-owned decision, push back.
+```
+make check      # mypy (strict), ruff, pytest — must pass before any commit
+make eval       # plain-English scorecard: golden set, CHOW rule, idempotency, safety
+make fetch      # download website + CRM into data/runs/<time>/ (reads only)
+make propose    # classify the latest run (writes nothing)
+make review     # local review app; TAG=<tag or verdict> shows one batch
+make apply      # plan only; CONFIRM=yes writes approved items; LIMIT=n caps the count
+make decisions  # summary of data/decisions.jsonl
+make report BEFORE=data/runs/<folder>   # before -> after check against approvals
+```
 
----
+## Rules for changes
 
-## Phase Tracking
-
-At the start of every response, state:  
-**Current Phase: [S / C / O / P / E / Close the Loop]**  
-and briefly confirm what we are allowed to do right now.
-
-### Phase-Specific Guardrails
-
-**Phase S – Safety Net**  
-Set up project structure, type checking, test runner, and a simple check command.  
-Do not design the full schema yet.
-
-**Phase C – Contract**  
-Design the data shapes **and** the hard business rules (especially CHOW).  
-You may propose fields and enums, but I must approve the final version.  
-Do not generate golden cases yet.
-
-**Phase O – One Thin Slice**  
-I will define the categories of cases.  
-Only after I approve the list may you help write realistic (including messy) examples.  
-We validate them against the Contract before moving on.
-
-**Phase P – Pipeline**  
-Build: Scraper → Matcher → Proposal generator → Review UI → Controlled write path.  
-Matching should be mostly deterministic.  
-Idempotency mechanism must be designed here.  
-Everything stays behind the approval gate.
-
-**Phase E – Evals**  
-Turn golden cases into tests that check both the classification **and** that evidence is present and correct.  
-Also test the hard CHOW rule and idempotency behavior.
-
-**Close the Loop**  
-Actually run the full pipeline on the real data, review proposals in the app, approve the correct ones, and confirm the CRM end state has improved.  
-This phase is mandatory.
-
----
-
-## Response Style
-- Be direct and practical.
-- Keep generated code minimal and focused on the current phase.
-- Call out when something touches a Human-owned decision.
-- Prefer simple, inspectable solutions over clever ones.
+- Never run `make apply CONFIRM=yes` against the real CRM without the person's explicit go-ahead.
+- `.env` holds `CRM_API_TOKEN`: never print or commit it.
+- `data/decisions.jsonl` is append-only; never edit or remove lines.
+- Do not change golden cases to make a test pass. A new rule gets a new golden case.
+- Tests use the fake CRM (`tests/fake_crm.py`); no test may call the live CRM.

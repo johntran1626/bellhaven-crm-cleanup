@@ -1,7 +1,7 @@
 CLOSE THE LOOP: FINAL REPORT
 before: CRM fetched in run 2026-12-18T055707Z
-after:  CRM fetched in run 2026-12-18T100053Z
-decisions: 45 events in decisions.jsonl
+after:  CRM fetched in run 2026-12-18T102100Z
+decisions: 59 events in decisions.jsonl
 
 1. BEFORE -> AFTER
    accounts                      121 -> 127  (+6)
@@ -31,9 +31,21 @@ decisions: 45 events in decisions.jsonl
    UPDATED Bellhaven Crossings of Lima (001LGFPBJY4N9MB6KL)  [REPARENT Bellhaven Crossings of Lima]
       parent_id: Harborview Care Group (Parent Account) (001FJZYHR7MLFMNPLL) -> Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
       note: + "[2026-12-18] Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven Crossings of Lima' (3115 N Cole St, Lima, OH). Previous parent: Harborview Care Group (Parent Account); previous name: 'Bellhaven Crossings of Lima'. CHOW check: revenue $47,000, AR $0, so no split."
+   UPDATED Bellhaven Healthcare Centre of Ashland (001RJ0D7Z5MAZN5HX5)  [RENAME Bellhaven Healthcare Centre of Ashland]
+      name: Bellhaven Health Care Center of Ashland -> Bellhaven Healthcare Centre of Ashland
+      note: + "[2026-12-18] Renamed to the Bellhaven website name 'Bellhaven Healthcare Centre of Ashland' (1631 Claremont Ave, Ashland, OH). Previous name: 'Bellhaven Health Care Center of Ashland'."
    UPDATED Bellhaven Meadows of Findlay (001UKEFGADQ8YCZ4YM)  [REPARENT Bellhaven Meadows of Findlay]
       parent_id: (empty) -> Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
       note: + "[2026-12-18] Re-parented to Bellhaven Senior Living: matches website community 'Bellhaven Meadows of Findlay' (1800 N Blanchard St, Findlay, OH). Previous parent: no parent; previous name: 'Bellhaven Meadows of Findlay'. CHOW check: revenue $22,000, AR $0, so no split."
+   UPDATED Bellhaven Rehabilitation & Nursing of Grove City (001TZCSTBZFM6K5BGN)  [RENAME Bellhaven Rehabilitation & Nursing of Grove City]
+      name: Bellhaven Rehab and Nursing of Grove City -> Bellhaven Rehabilitation & Nursing of Grove City
+      note: + "[2026-12-18] Renamed to the Bellhaven website name 'Bellhaven Rehabilitation & Nursing of Grove City' (3985 Broadway, Grove City, OH). Previous name: 'Bellhaven Rehab and Nursing of Grove City'."
+   UPDATED Bellhaven Willow Creek (0017MN2JYAJBDS8WQZ)  [RENAME Bellhaven Willow Creek]
+      name: Sunny Acres Retirement Home -> Bellhaven Willow Creek
+      note: + "[2026-12-18] Renamed to the Bellhaven website name 'Bellhaven Willow Creek' (8060 Willow Creek Ln, Portage, MI). Previous name: 'Sunny Acres Retirement Home'."
+   UPDATED Bellhaven at Sycamore Ridge (00191H7JR16471SZ34)  [RENAME Bellhaven at Sycamore Ridge]
+      name: Bellhaven of Sycamore Ridge -> Bellhaven at Sycamore Ridge
+      note: + "[2026-12-18] Renamed to the Bellhaven website name 'Bellhaven at Sycamore Ridge' (7420 Sycamore Ridge Dr, Miamisburg, OH). Previous name: 'Bellhaven of Sycamore Ridge'."
    CREATED Bellhaven at Union Square (001E63D48B61C598C7)  [CREATE Bellhaven at Union Square]
       name: Bellhaven at Union Square
       parent_id: Bellhaven Senior Living (Parent Account) (0015QAPLGS3FVYEEEM)
@@ -70,6 +82,12 @@ decisions: 45 events in decisions.jsonl
       phone: (260) 386-7765
       note: + "[2026-12-18] Created: Bellhaven website lists 'Bellhaven of Carlisle' (640 Walnut Bottom Rd, Carlisle, PA) and no CRM account existed."
       created_by_candidate: True
+   UPDATED Bellhaven of Chagrin Falls (001RJU1X4NBWC1Q0G7)  [RENAME Bellhaven of Chagrin Falls]
+      name: Riverbend Manor Care Center -> Bellhaven of Chagrin Falls
+      note: + "[2026-12-18] Renamed to the Bellhaven website name 'Bellhaven of Chagrin Falls' (150 River St, Chagrin Falls, OH). Previous name: 'Riverbend Manor Care Center'."
+   UPDATED Bellhaven of Chesterton (0013NUZQHQUEZ8DXEG)  [RENAME Bellhaven of Chesterton]
+      name: Chesterton Senior Commons -> Bellhaven of Chesterton
+      note: + "[2026-12-18] Renamed to the Bellhaven website name 'Bellhaven of Chesterton' (1250 NW Franklin Street, Chesterton, IN). Previous name: 'Chesterton Senior Commons'."
    UPDATED Bellhaven of Coldwater (0016PVXH4B25HWR7QE)  [NOT_ON_WEBSITE Bellhaven of Coldwater (suggestion 1)]
       status: Active -> Needs Review
       note: + '[2026-12-18] Needs Review: Under Bellhaven in the CRM but not on the website, and no other company has an account at its address.'
@@ -143,7 +161,10 @@ decisions: 45 events in decisions.jsonl
       status: Active -> Inactive
       duplicate_of_account: (empty) -> Bellhaven Gardens of Monroe (001U1750VLVJAGG1S5)
       note: + "[2026-12-18] Duplicate of 001U1750VLVJAGG1S5 ('Bellhaven Gardens of Monroe'): same facility as website community 'Bellhaven Gardens of Monroe' (750 Stewart Rd, Monroe)."
-   22 account(s) changed or created
+   UPDATED The Arbors at Bellhaven - Dayton (0010KJFP601YNTZVDA)  [RENAME The Arbors at Bellhaven - Dayton]
+      name: Arbors at Bellhaven Dayton -> The Arbors at Bellhaven - Dayton
+      note: + "[2026-12-18] Renamed to the Bellhaven website name 'The Arbors at Bellhaven - Dayton' (2210 Salem Ave, Dayton, OH). Previous name: 'Arbors at Bellhaven Dayton'."
+   29 account(s) changed or created
 
 3. REJECTED AND REVIEW ITEMS
    rejected: 1 (never written)
@@ -167,8 +188,8 @@ decisions: 45 events in decisions.jsonl
    new proposals needing a decision: 0
    unresolved: 0
    approved but not yet applied: 0
-   already decided, not proposed again: 6
+   already decided, not proposed again: 13
    linked accounts left out (history): 10
-   outcomes: NO_CHANGE 31, UNRESOLVED 0
+   outcomes: NO_CHANGE 24, UNRESOLVED 0
 
 RESULT: PASS
