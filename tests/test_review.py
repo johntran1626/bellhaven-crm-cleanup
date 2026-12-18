@@ -13,7 +13,15 @@ import pytest
 import bellhaven.review as review
 from bellhaven.decisions import Memory
 from bellhaven.propose import propose
-from bellhaven.review import State, counts, decide, load_state, make_handler, render_page
+from bellhaven.review import (
+    State,
+    check_tag,
+    counts,
+    decide,
+    load_state,
+    make_handler,
+    render_page,
+)
 from bellhaven.snapshot import RAW
 
 LIMA = "001LGFPBJY4N9MB6KL"
@@ -144,3 +152,25 @@ def test_the_review_app_cannot_reach_the_crm() -> None:
     source = Path(review.__file__).read_text()
     assert "urllib.request" not in source and "http_getter" not in source
     assert "bellhaven.fetch" not in source and "CRM_API" not in source
+
+
+def test_a_batch_shows_only_its_tag_and_deciding_still_works(run: Path, log: Path) -> None:
+    state = load_state(run, log)
+    page = render_page(state, tag="REPARENT")
+    assert "Batch: REPARENT only" in page and "4 item(s), 4 undecided in this batch" in page
+    shown = [p for p in state.proposals if f"id='{p.proposal_id}'" in page]
+    assert len(shown) == 4 and {p.record.tag.value for p in shown} == {"REPARENT"}
+    assert "<h2>REVIEW" not in page and "OK (" not in page
+    assert "Decided: 0" in page and "of 20 FIX and REVIEW items" in page  # counter: all items
+    assert decide(state, {"proposal_id": pid(state, LIMA), "decision": "approved"}).startswith(
+        "Saved")
+    assert "4 item(s), 3 undecided in this batch" in render_page(load_state(run, log),
+                                                                 tag="REPARENT")
+
+
+def test_a_batch_can_be_a_verdict_and_a_wrong_tag_is_refused(run: Path, log: Path) -> None:
+    page = render_page(load_state(run, log), tag="REVIEW")
+    assert "4 item(s)" in page and "<h2>FIX" not in page
+    assert check_tag("CHOW_SPLIT") == "CHOW_SPLIT"
+    with pytest.raises(ValueError, match="unknown TAG"):
+        check_tag("REPARNT")

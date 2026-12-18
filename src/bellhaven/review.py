@@ -5,6 +5,7 @@ it does not import the network code, and it only reads files from the run folder
 
 Run with: make review            (latest run in data/runs/, http://127.0.0.1:8000)
           make review RUN=data/runs/<folder> PORT=8001
+          make review TAG=REPARENT   (show one batch only: a tag, or FIX / REVIEW / OK)
 """
 
 import html
@@ -18,7 +19,7 @@ from typing import Literal
 from urllib.parse import parse_qs, quote, urlparse
 
 from bellhaven.decisions import DECISIONS, REASON_MAX, DecisionError, Memory, record_decision
-from bellhaven.models import NEW_ACCOUNT_REF, CrmAccount, Proposal, Verdict, Write
+from bellhaven.models import NEW_ACCOUNT_REF, CrmAccount, Proposal, Tag, Verdict, Write
 from bellhaven.propose import latest_run
 from bellhaven.snapshot import load_accounts
 
@@ -234,6 +235,7 @@ body{font:14px/1.45 -apple-system,Segoe UI,sans-serif;margin:24px auto;max-width
 color:#222;padding:0 16px}
 h1{font-size:20px;margin:0 0 4px} h2{font-size:16px;margin:28px 0 8px}
 .counter{font-size:15px;margin:8px 0 16px;padding:8px 12px;background:#f3f4f6;border-radius:6px}
+.counter.batch{background:#dbeafe}
 .msg{padding:8px 12px;border-radius:6px;background:#fff7d6;margin-bottom:12px}
 .item{border:1px solid #ddd;border-left:5px solid #999;border-radius:6px;padding:10px 14px;
 margin:10px 0;background:#fff}
@@ -261,22 +263,46 @@ code{font-size:12px;color:#555} summary{cursor:pointer;font-size:16px;font-weigh
 """
 
 
-def render_page(state: State, msg: str = "") -> str:
+def check_tag(tag: str) -> str:
+    """A batch filter: one tag (e.g. REPARENT) or one verdict (FIX, REVIEW, OK)."""
+    allowed = [t.value for t in Tag] + [v.value for v in Verdict]
+    if tag not in allowed:
+        raise ValueError(f"unknown TAG {tag!r}; use one of: {', '.join(allowed)}")
+    return tag
+
+
+def in_batch(p: Proposal, tag: str | None) -> bool:
+    return tag is None or tag in (p.record.tag.value, p.record.verdict.value)
+
+
+def render_page(state: State, msg: str = "", tag: str | None = None) -> str:
+    """The whole page, or only one batch when `tag` is given. The filter changes only what is
+    shown; the counter always covers every FIX and REVIEW item."""
     decided, undecided = counts(state)
-    groups = {v: [p for p in state.proposals if p.record.verdict is v] for v in ORDER}
+    shown = [p for p in state.proposals if in_batch(p, tag)]
+    groups = {v: [p for p in shown if p.record.verdict is v] for v in ORDER}
     body = [f"<h1>Bellhaven CRM review</h1><div>Run <code>{_e(state.run.name)}</code> · "
             f"decisions saved to <code>{_e(state.log.name)}</code> only, never to the CRM</div>",
             f"<div class='counter'><b>Decided: {decided}</b> · "
             f"<b>Undecided: {undecided}</b> (of {decided + undecided} FIX and REVIEW items)"
             "</div>"]
+    if tag is not None:
+        todo = [p for p in shown if p.record.verdict is not Verdict.OK
+                and not status_of(state, p).decided]
+        body.append(f"<div class='counter batch'><b>Batch: {_e(tag)} only</b> · "
+                    f"{len(shown)} item(s), {len(todo)} undecided in this batch · "
+                    "other items are hidden (run make review without TAG to see all)</div>")
     if msg:
         body.append(f"<div class='msg'>{_e(msg)}</div>")
     for v in (Verdict.FIX, Verdict.REVIEW):
+        if tag is not None and not groups[v]:
+            continue
         body.append(f"<h2>{v.value} ({len(groups[v])})</h2>")
         body += [_item(state, p) for p in sorted(groups[v], key=lambda p: p.record.tag.value)]
     ok = sorted(groups[Verdict.OK], key=lambda p: p.record.tag.value)
-    body.append(f"<h2><details><summary>OK ({len(ok)}): nothing to write, click to show"
-                "</summary>" + "".join(_item(state, p) for p in ok) + "</details></h2>")
+    if tag is None or ok:
+        body.append(f"<h2><details><summary>OK ({len(ok)}): nothing to write, click to show"
+                    "</summary>" + "".join(_item(state, p) for p in ok) + "</details></h2>")
     return ("<!doctype html><html><head><meta charset='utf-8'><title>Bellhaven review</title>"
             f"<style>{CSS}</style></head><body>" + "".join(body) + "</body></html>")
 
@@ -284,7 +310,8 @@ def render_page(state: State, msg: str = "") -> str:
 # ---------- web server ----------
 
 
-def make_handler(run: Path, log: Path) -> type[BaseHTTPRequestHandler]:
+def make_handler(run: Path, log: Path,
+                 tag: str | None = None) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, text: str, ctype: str = "text/html; charset=utf-8") -> None:
             data = text.encode()
@@ -300,7 +327,7 @@ def make_handler(run: Path, log: Path) -> type[BaseHTTPRequestHandler]:
                 self._send(404, "not found", "text/plain")
                 return
             msg = parse_qs(url.query).get("msg", [""])[0]
-            self._send(200, render_page(load_state(run, log), msg))
+            self._send(200, render_page(load_state(run, log), msg, tag))
 
         def do_POST(self) -> None:  # noqa: N802
             if urlparse(self.path).path != "/decide":
@@ -324,12 +351,14 @@ def main() -> int:
     run = Path(os.environ["RUN"]) if os.environ.get("RUN") else latest_run()
     port = int(os.environ.get("PORT") or 8000)
     try:
+        tag = check_tag(os.environ["TAG"]) if os.environ.get("TAG") else None
         load_state(run)
-    except FileNotFoundError as e:
+    except (FileNotFoundError, ValueError) as e:
         print(f"REVIEW STOPPED: {e}", file=sys.stderr)
         return 1
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(run, DECISIONS))
-    print(f"Review app for run {run.name}: http://127.0.0.1:{port}  (Ctrl+C to stop)")
+    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(run, DECISIONS, tag))
+    batch = f", batch {tag} only" if tag else ""
+    print(f"Review app for run {run.name}{batch}: http://127.0.0.1:{port}  (Ctrl+C to stop)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
