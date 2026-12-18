@@ -103,6 +103,14 @@ VERDICT_OF: dict[Tag, Verdict] = {
 # Stands in for the id of an account a CHOW_SPLIT creates; known only after the create call.
 NEW_ACCOUNT_REF = "{new_account_id}"
 
+PARENT_SUFFIX = " (Parent Account)"
+
+
+def new_account_ref(account_id: str) -> str:
+    """Placeholder, used in ANOTHER proposal, for the new account that account_id's CHOW_SPLIT
+    creates. The write path fills it in once that split has been applied."""
+    return f"{{new_account_for:{account_id}}}"
+
 
 class Write(BaseModel):
     """One API call: create an account, or update fields on an existing one."""
@@ -164,3 +172,16 @@ class ResultRecord(BaseModel):
         if (self.tag is Tag.CREATE) != (self.account_id is None):
             raise ValueError("only CREATE has no account")
         return self
+
+
+class Proposal(BaseModel):
+    """One result record with a fixed id. Approval is tied to this id.
+
+    The id is a fingerprint of the account, the tag and the exact writes, so changed writes mean
+    a new id and a new approval.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    proposal_id: str
+    record: ResultRecord

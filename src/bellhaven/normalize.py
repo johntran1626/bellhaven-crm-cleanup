@@ -18,6 +18,7 @@ STREET_WORDS = {
     "square": "sq",
     "parkway": "pkwy",
     "highway": "hwy",
+    "saint": "st",  # "Saint Lawrence Dr" == "St Lawrence Dr"
     "circle": "cir",
     "terrace": "ter",
     "north": "n",
@@ -48,6 +49,14 @@ STATE_CODES = {
 NAME_FILLER = {"bellhaven", "the", "of", "at", "and"}
 
 _PO_BOX = re.compile(r"^\s*p\.?\s*o\.?\s*box\b", re.IGNORECASE)
+# A unit at the end of a street: "Suite 200", ", Ste. 4B", "Unit 3", "#12", "Bldg C", "Floor 2".
+# The unit value must hold a digit or be one letter, so street names like "Floor Rd" stay whole.
+_UNIT_VALUE = r"(?:[a-z]?\d[\w-]*|[a-z])"
+_UNIT = re.compile(
+    r"(?:,?\s+(?:suite|ste|unit|apt|apartment|bldg|building|floor|fl|room|rm)\.?\s*"
+    + _UNIT_VALUE + r"|,?\s*#\s*[\w-]+)\s*$",
+    re.IGNORECASE,
+)
 
 
 def _words(text: str) -> list[str]:
@@ -64,8 +73,16 @@ def street_known(street: str) -> bool:
     return bool(street.strip()) and not is_po_box(street)
 
 
+def strip_unit(street: str) -> str:
+    """Drop a trailing unit ("Suite 200", "#12"): a unit is not part of the building's address."""
+    previous = None
+    while previous != street:
+        previous, street = street, _UNIT.sub("", street)
+    return street
+
+
 def norm_street(street: str) -> str:
-    return " ".join(STREET_WORDS.get(w, w) for w in _words(street))
+    return " ".join(STREET_WORDS.get(w, w) for w in _words(strip_unit(street)))
 
 
 def norm_city(city: str) -> str:

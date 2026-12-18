@@ -1,7 +1,7 @@
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: install check typecheck lint test dryrun fetch
+.PHONY: install check typecheck lint test dryrun fetch propose
 
 install:
 	python3.12 -m venv $(VENV)
@@ -25,3 +25,7 @@ dryrun:
 # Step 1: download the live website and CRM into data/runs/<time>/. Reads only.
 fetch:
 	ALLOW_FEWER=$(ALLOW_FEWER) $(BIN)/python -m bellhaven.fetch
+
+# Step 2: classify a run folder (latest, or RUN=data/runs/<folder>) into proposals.json.
+propose:
+	RUN=$(RUN) $(BIN)/python -m bellhaven.propose

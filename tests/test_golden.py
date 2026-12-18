@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from bellhaven.dryrun import Classifier, DryRun
+from bellhaven.matcher import Classifier, DryRun
 from bellhaven.models import VERDICT_OF, CrmAccount, ResultRecord, Tag, Verdict
 from bellhaven.snapshot import load_accounts, load_contacts, load_facilities
 
